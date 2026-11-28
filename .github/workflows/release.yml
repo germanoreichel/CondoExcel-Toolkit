@@ -36,7 +36,7 @@ jobs:
           path: alvo
           ref: ${{ inputs.commit || github.sha }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
