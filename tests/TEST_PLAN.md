@@ -5,7 +5,7 @@
 | Implementação | Como foi testada | Resultado |
 |---|---|---|
 | Python | `python -m pytest` (120 testes) e `ruff check .`, em Linux com Python 3.13 | 120 aprovados; lint sem achados |
-| Python (CI) | GitHub Actions: Windows e Ubuntu, Python 3.10–3.13, mais o atalho `Validar_Rateio.bat` no Windows | executa a cada push/PR (ainda não executado: o repositório não foi publicado) |
+| Python (CI) | GitHub Actions: Windows e Ubuntu, Python 3.10–3.13, mais o atalho `Validar_Rateio.bat` no Windows | executa a cada push/PR; aprovado em 2026-11-28 (12 jobs, incluindo o atalho no Windows) |
 | VBA | `ExecutarTestesCondoExcel` no **LibreOffice 24.2** (modo VBA), via `scripts/testar_vba_libreoffice.py` | 79 aprovados, 0 falhas, 2 ignorados* |
 | VBA × Python | Relatórios das duas planilhas de exemplo comparados célula a célula (`scripts/comparar_relatorios.py`) | idênticos (exceto data/hora) |
 | VBA no **Microsoft Excel** | **ainda não executado** | **pendente: seção 3** |

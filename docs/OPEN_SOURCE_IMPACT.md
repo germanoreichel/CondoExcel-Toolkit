@@ -21,7 +21,7 @@ existe para demonstrar trabalho legítimo e colaboração real.
 | Item | Valor |
 |---|---|
 | Repositório | https://github.com/germanoreichel/CondoExcel-Toolkit |
-| Data da primeira publicação pública | _(preencher na publicação)_ |
+| Data da primeira publicação pública | 2026-11-28 |
 | Licença | MIT |
 
 ## Versões lançadas
