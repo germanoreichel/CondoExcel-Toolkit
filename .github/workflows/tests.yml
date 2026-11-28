@@ -70,3 +70,4 @@ jobs:
           if not errorlevel 1 exit /b 1
           if not exist "%RUNNER_TEMP%\valido_relatorio_validacao (2).xlsx" exit /b 1
           echo Atalho OK
+          exit /b 0
