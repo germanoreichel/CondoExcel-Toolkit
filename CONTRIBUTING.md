@@ -81,6 +81,18 @@ paridade que existam só de um lado.
 - No Excel: importe os 6 módulos e execute `ExecutarTestesCondoExcel`. Veja [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
 - Sem Excel (Linux): `python3 scripts/testar_vba_libreoffice.py`. Esse teste é
   um indício útil, mas **não substitui** o Excel. Detalhes no próprio script.
+- Paridade aleatória: `python3 scripts/fuzz_paridade.py --casos 300` (LibreOffice). Rode quando mexer em regras ou mensagens.
+
+## Publicando uma versão (mantenedores)
+
+1. Atualize a versão em `src/python/condoexcel/config.py`, `src/python/pyproject.toml`,
+   `src/vba/modCondoExcelConfig.bas` e `CITATION.cff`.
+2. Registre as mudanças em `CHANGELOG.md` (seção `## [X.Y.Z] - AAAA-MM-DD`).
+3. Faça o commit no `main` e espere a CI ficar verde.
+4. Abra **Actions › Release › Run workflow** e informe a versão.
+
+O workflow testa o código, gera os pacotes (`scripts/empacotar_release.py`),
+monta as notas a partir do CHANGELOG e cria a tag e o release.
 
 ## Fluxo de pull request
 

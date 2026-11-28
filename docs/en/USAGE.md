@@ -57,6 +57,7 @@ python -m condoexcel allocation.xlsx --output report.xlsx
 | `--tolerancia` | tolerance, e.g. `0,05` (default `0,01`) |
 | `--varios-itens` | multiple items per unit (fee, reserve fund, extras) |
 | `--json` | also save a `.json` result next to the report (amounts as strings) |
+| `--resumido` | one line per workbook (handy for folders) |
 | `--sobrescrever` | allow replacing an existing report (never the input file) |
 | `--criar-modelo NEW.xlsx` | create a blank template in the expected layout and exit |
 

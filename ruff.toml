@@ -9,6 +9,7 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM"]
 
 [lint.per-file-ignores]
 "tests/*" = ["E501"]
+"scripts/fuzz_paridade.py" = ["E501"]  # contém código VBA em texto
 
 [lint.isort]
 known-first-party = ["condoexcel"]

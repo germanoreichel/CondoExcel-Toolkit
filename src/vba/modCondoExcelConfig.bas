@@ -13,7 +13,7 @@ Attribute VB_Name = "modCondoExcelConfig"
 Option Explicit
 
 '--- Versão ---------------------------------------------------------------------
-Public Const VERSAO_CONDOEXCEL As String = "0.2.0"
+Public Const VERSAO_CONDOEXCEL As String = "0.2.1"
 
 '--- Layout da planilha de rateio ----------------------------------------------
 Public Const NOME_ABA_RATEIO As String = "RATEIO"

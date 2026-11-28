@@ -1,7 +1,7 @@
 """Gera as imagens da documentação a partir do relatório REAL de exemplo.
 
 As imagens em docs/img/ não são montagens: são a renderização (via
-LibreOffice) do arquivo examples/Relatorio_Exemplo_Rateio.xlsx, produzido
+LibreOffice) do arquivo examples/Exemplo_Rateio_relatorio_validacao.xlsx, produzido
 pela própria ferramenta. Requisitos: LibreOffice, pdftoppm (poppler) e Pillow.
 
     python scripts/gerar_imagens_docs.py
@@ -52,7 +52,7 @@ def main() -> None:
     (perfil / "registrymodifications.xcu").write_text(REGISTRO_PT_BR, encoding="utf-8")
 
     origem = tmp / "relatorio.xlsx"
-    shutil.copy2(RAIZ / "examples" / "Relatorio_Exemplo_Rateio.xlsx", origem)
+    shutil.copy2(RAIZ / "examples" / "Exemplo_Rateio_relatorio_validacao.xlsx", origem)
     subprocess.run(["soffice", f"-env:UserInstallation=file://{tmp}/perfil", "--headless",
                     "--convert-to", "pdf", "--outdir", str(tmp), str(origem)],
                    check=True, capture_output=True, timeout=120)

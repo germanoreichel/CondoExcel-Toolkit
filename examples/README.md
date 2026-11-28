@@ -7,9 +7,9 @@ Todos os dados destes arquivos são **fictícios**. / All data here is **fictiti
 | `Exemplo_Rateio.xlsx` | 14 lançamentos com erros propositais; a coluna G explica cada um | REVISAR: 8 erros, 3 avisos |
 | `Exemplo_Rateio_Valido.xlsx` | 4 lançamentos corretos, total esperado R$ 975,00 | APROVADO |
 | `Exemplo_Rateio_Varios_Itens.xlsx` | 9 lançamentos: taxa, fundo de reserva e chamada extra por unidade | APROVADO com `--varios-itens`; REVISAR no modo padrão |
-| `Relatorio_Exemplo_Rateio.xlsx` | relatório gerado pela ferramenta para a planilha com erros | — |
-| `Relatorio_Exemplo_Rateio_Valido.xlsx` | relatório gerado para a planilha válida | — |
-| `Relatorio_Exemplo_Rateio_Varios_Itens.xlsx` | relatório gerado com `--varios-itens` (veja as abas de subtotais) | — |
+| `Exemplo_Rateio_relatorio_validacao.xlsx` | relatório gerado pela ferramenta para a planilha com erros | — |
+| `Exemplo_Rateio_Valido_relatorio_validacao.xlsx` | relatório gerado para a planilha válida | — |
+| `Exemplo_Rateio_Varios_Itens_relatorio_validacao.xlsx` | relatório gerado com `--varios-itens` (veja as abas de subtotais) | — |
 
 Cada planilha tem a aba **RATEIO** (dados) e a aba **INSTRUCOES** (passo a passo).
 O total esperado fica na célula **E2**.
@@ -45,7 +45,7 @@ No Excel: importe os módulos de `src/vba`, abra a planilha, `Alt+F8` › `Valid
 ```bash
 python scripts/gerar_exemplos.py
 cd examples
-python -m condoexcel Exemplo_Rateio.xlsx -o Relatorio_Exemplo_Rateio.xlsx --sobrescrever
-python -m condoexcel Exemplo_Rateio_Valido.xlsx -o Relatorio_Exemplo_Rateio_Valido.xlsx --sobrescrever
-python -m condoexcel Exemplo_Rateio_Varios_Itens.xlsx -o Relatorio_Exemplo_Rateio_Varios_Itens.xlsx --varios-itens --sobrescrever
+python -m condoexcel Exemplo_Rateio.xlsx -o Exemplo_Rateio_relatorio_validacao.xlsx --sobrescrever
+python -m condoexcel Exemplo_Rateio_Valido.xlsx -o Exemplo_Rateio_Valido_relatorio_validacao.xlsx --sobrescrever
+python -m condoexcel Exemplo_Rateio_Varios_Itens.xlsx -o Exemplo_Rateio_Varios_Itens_relatorio_validacao.xlsx --varios-itens --sobrescrever
 ```

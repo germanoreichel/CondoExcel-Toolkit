@@ -77,7 +77,7 @@ End Sub
 
 Public Sub RodarTestes()
     On Error GoTo Falhou
-    ExecutarTestesCondoExcel
+    {rotina_testes}
     Exit Sub
 Falhou:
     LogPrint "[ERRO DE EXECUCAO] " & Err.Number & ": " & Err.Description & " (linha " & Erl & ")"
@@ -108,6 +108,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--planilha", help="planilha para executar ValidarRateio")
     parser.add_argument("--relatorio", help="onde salvar o relatório gerado pelo VBA (.xlsx)")
+    parser.add_argument("--modulo-extra", action="append", default=[],
+                        help="arquivo .bas adicional (ex.: gerado por scripts/fuzz_paridade.py)")
+    parser.add_argument("--rotina", default="ExecutarTestesCondoExcel",
+                        help="rotina de testes a executar (padrão: ExecutarTestesCondoExcel)")
     parser.add_argument("--varios-itens", action="store_true",
                         help="usa a macro ValidarRateioVariosItens")
     args = parser.parse_args()
@@ -156,13 +160,16 @@ def main() -> int:
         padrao.insertByName("modTesteHarness",
                             "Option VBASupport 1\n" + HARNESS.replace("{log}", str(log))
                             .replace("{macro}", "ValidarRateioVariosItens" if args.varios_itens
-                                     else "ValidarRateio"))
+                                     else "ValidarRateio")
+                            .replace("{rotina_testes}", args.rotina))
         # O LibreOffice não reconhece um "Public Type" declarado em outro
         # módulo (erro 91). Por isso os módulos são unidos em um só aqui.
         # No Excel eles continuam sendo importados separadamente.
         partes = []
-        for nome in MODULOS:
-            codigo = preparar_codigo(PASTA_VBA / f"{nome}.bas")
+        caminhos = [PASTA_VBA / f"{nome}.bas" for nome in MODULOS] + [Path(m) for m in args.modulo_extra]
+        for caminho in caminhos:
+            nome = caminho.stem
+            codigo = preparar_codigo(caminho)
             codigo = "\n".join(linha for linha in codigo.splitlines()
                                if linha.strip() not in ("Option Explicit", "Option VBASupport 1"))
             partes.append(f"' ===== {nome} =====\n{codigo}")

@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.2.0-informational)
+![Version](https://img.shields.io/badge/version-0.2.1-informational)
 
 > 🇧🇷 Versão em português: [README.md](README.md)
 
@@ -34,7 +34,7 @@ Condominium management companies, professional building managers (síndicos),
 administrative and finance staff, accountants, Excel developers, and anyone who
 tracks expenses and allocations in spreadsheets.
 
-## What the validator checks (v0.2.0)
+## What the validator checks (v0.2.1)
 
 | Group | Checks |
 |---|---|
@@ -57,7 +57,7 @@ The full rule catalog with examples is in
 
 Also included:
 - **subtotals per unit and per description** in the report, to check each payment slip;
-- a **blank template** workbook in the expected layout (Python or macro);
+- a **blank template** workbook in the expected layout, with data validation that rejects negative or non-numeric amounts as you type (Python or macro);
 - **batch validation** of whole folders, and **JSON output** for integrations (Python);
 - **drag-and-drop launchers** for Windows.
 
@@ -97,7 +97,7 @@ python -m condoexcel allocation.xlsx --output report.xlsx
 
 Options: `--aba` (sheet name), `--celula-total` (total cell), `--total 1.234,56`,
 `--tolerancia 0,05`, `--varios-itens` (multiple items per unit), `--json`
-(also save JSON), `--sobrescrever` (overwrite an existing report, never the
+(also save JSON), `--resumido` (one line per workbook), `--sobrescrever` (overwrite an existing report, never the
 input), `--criar-modelo new.xlsx` (blank template). You can pass several files
 or a whole folder: `python -m condoexcel C:\Rateios\2026-11`. Exit codes: `0` approved, `1` review, `2` could not run.
 
@@ -124,16 +124,28 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-- **Python:** 139 automated tests plus ruff linting, run on GitHub Actions on
-  Windows and Linux with Python 3.10–3.13. On Windows, the `.bat` launchers are tested too.
+- **Python:** 140 automated tests (96% coverage, 90% minimum enforced) plus ruff
+  linting, run on GitHub Actions on Windows and Linux with Python 3.10–3.13. On
+  Windows, the `.bat` launchers are tested too.
 - **VBA:** `modCondoExcelTestes.bas` runs the same 32 parity cases as Python,
   plus subtotal, helper-function, worksheet, and template tests. The manual Excel test script is in
   [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
+- **Randomized parity:** `scripts/fuzz_paridade.py` generates hundreds of random
+  workbooks. For each one, it checks that VBA reproduces every Python finding
+  (full message), the sum, and the subtotals. In v0.2.1, 900 cases (3,600
+  checks) showed zero differences. With a deliberately injected bug, the test
+  reported 34 differences.
+
+## Downloads
+
+Each [release](https://github.com/germanoreichel/CondoExcel-Toolkit/releases)
+includes a **VBA package** (`.zip` with modules, demo workbooks, and a README)
+and the **Python wheel** (`.whl`).
 
 ## Known limitations
 
 - **The VBA code has not yet been run in Microsoft Excel.** It was run in
-  LibreOffice's VBA compatibility mode: 87 tests passed and 2 were skipped
+  LibreOffice's VBA compatibility mode: 87 tests passed and 3 were skipped
   (features LibreOffice lacks). For all three demo spreadsheets, the VBA and
   Python reports were identical in every sheet. However,
   LibreOffice on Linux has no `Decimal` (`CDec`) support, so those runs used

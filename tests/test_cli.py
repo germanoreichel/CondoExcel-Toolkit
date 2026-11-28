@@ -148,6 +148,9 @@ def test_criar_modelo(tmp_path, capsys):
     wb = load_workbook(modelo)
     assert wb.sheetnames == ["RATEIO", "INSTRUCOES"]
     assert [wb["RATEIO"].cell(1, c).value for c in (1, 2, 3)] == ["Unidade", "Descrição", "Valor"]
+    validacoes = wb["RATEIO"].data_validations.dataValidation
+    assert len(validacoes) == 1 and validacoes[0].type == "decimal" and validacoes[0].formula1 == "0"
+    assert "C2:C1000" in str(validacoes[0].sqref) and "E2" in str(validacoes[0].sqref)
     # O modelo em branco é reconhecido, mas ainda não tem lançamentos nem total
     assert main([str(modelo), "-o", str(tmp_path / "r.xlsx")]) == SAIDA_REVISAR
     # Não sobrescreve sem permissão
@@ -164,3 +167,13 @@ def test_modelo_preenchido_e_aprovado(tmp_path):
 
 def test_sem_argumentos(capsys):
     assert main([]) == SAIDA_ERRO_EXECUCAO
+
+
+def test_resumido(tmp_path, capsys):
+    criar_planilha(tmp_path / "a.xlsx", LINHAS, 900)
+    criar_planilha(tmp_path / "b.xlsx", LINHAS + [(103, "Taxa", -1)], 900)
+    assert main([str(tmp_path), "--resumido"]) == SAIDA_REVISAR
+    linhas = capsys.readouterr().out.strip().splitlines()
+    assert linhas[0] == "APROVADO  a.xlsx  (0 erro(s), 0 aviso(s))  -> a_relatorio_validacao.xlsx"
+    assert linhas[1].startswith("REVISAR   b.xlsx  (1 erro(s)")
+    assert "2 planilhas: 1 aprovada(s), 1 para revisar" in linhas[-1]

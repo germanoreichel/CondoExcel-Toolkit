@@ -134,5 +134,7 @@ dela). Para que o resultado seja igual em qualquer computador:
 | Paridade e formato dos `.bas` | pytest (análise estática) | `tests/test_paridade_vba.py` |
 | Regras e planilha (VBA) | macro | `src/vba/modCondoExcelTestes.bas` |
 | VBA sem Excel | LibreOffice (indicativo) | `scripts/testar_vba_libreoffice.py` |
+| Paridade aleatória Python × VBA | planilhas aleatórias, comparação completa | `scripts/fuzz_paridade.py` |
+| Pacotes e release | workflow manual no GitHub | `scripts/empacotar_release.py`, `.github/workflows/release.yml` |
 | Relatório Python × VBA | comparação célula a célula | `scripts/comparar_relatorios.py` |
 | Roteiro manual no Excel | — | `tests/TEST_PLAN.md` |

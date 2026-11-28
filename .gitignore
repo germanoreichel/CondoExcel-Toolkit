@@ -13,6 +13,7 @@ htmlcov/
 
 # Relatórios gerados localmente (os exemplos versionados ficam em examples/)
 *_relatorio_validacao.xlsx
+!examples/*_relatorio_validacao.xlsx
 
 # Arquivos temporários do Excel / LibreOffice
 ~$*

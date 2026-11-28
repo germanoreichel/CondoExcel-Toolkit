@@ -67,5 +67,7 @@ tests/casos_paridade.py ⇄ modCondoExcelTestes.bas  (kept in sync by tests/test
 | Python ↔ VBA parity, `.bas` format | pytest (static) | `tests/test_paridade_vba.py` |
 | VBA rules and worksheet | macro | `modCondoExcelTestes.bas` |
 | VBA without Excel | LibreOffice (indicative only) | `scripts/testar_vba_libreoffice.py` |
+| Randomized Python ↔ VBA parity | random workbooks, full comparison | `scripts/fuzz_paridade.py` |
+| Packages and releases | manual GitHub workflow | `scripts/empacotar_release.py`, `.github/workflows/release.yml` |
 | Python vs VBA report | cell-by-cell diff | `scripts/comparar_relatorios.py` |
 | Manual Excel test script | — | `tests/TEST_PLAN.md` |

@@ -5,6 +5,24 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado / Unreleased]
 
+## [0.2.1] - 2026-11-28
+
+### Adicionado
+- **Teste de paridade aleatório** (`scripts/fuzz_paridade.py`): gera centenas de
+  planilhas aleatórias e confere no VBA cada ocorrência (com a mensagem
+  completa), a soma e os subtotais do Python. Foram 900 casos sem divergências.
+- **Pacotes de release**: zip para usuários de Excel (módulos, exemplos e
+  LEIA-ME) e pacote Python `.whl` (`scripts/empacotar_release.py`), além do
+  workflow manual **Release**, que testa, empacota e publica.
+- **Validação de dados no modelo** (Python e VBA): a coluna Valor e o total
+  esperado recusam valores negativos ou não numéricos na digitação.
+- Opção `--resumido`: uma linha por planilha.
+- Cobertura de testes na CI (mínimo de 90%; atual 96%), Dependabot e `CITATION.cff`.
+
+### Alterado
+- Relatórios de exemplo renomeados para o padrão da ferramenta
+  (`*_relatorio_validacao.xlsx`), para que a validação de pastas os ignore.
+
 ## [0.2.0] - 2026-11-28
 
 ### Adicionado
@@ -59,6 +77,7 @@ Primeira versão pública (MVP): **CondoExcel Allocation Validator**.
 - Módulos VBA testados no LibreOffice (modo de compatibilidade VBA), ainda não
   no Microsoft Excel. Veja `tests/TEST_PLAN.md`.
 
-[Não lançado / Unreleased]: https://github.com/germanoreichel/CondoExcel-Toolkit/compare/v0.2.0...HEAD
+[Não lançado / Unreleased]: https://github.com/germanoreichel/CondoExcel-Toolkit/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/germanoreichel/CondoExcel-Toolkit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/germanoreichel/CondoExcel-Toolkit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/germanoreichel/CondoExcel-Toolkit/releases/tag/v0.1.0

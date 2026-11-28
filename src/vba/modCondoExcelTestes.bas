@@ -451,6 +451,12 @@ Private Sub TestarComPlanilhaReal()
     Verificar "Modelo: cabeçalho reconhecido, sem lançamentos", _
         ResumoOcorrencias(resultado) = "0:SEM_LANCAMENTOS;0:TOTAL_ESPERADO_INVALIDO", ResumoOcorrencias(resultado)
     Set ws = wb.Worksheets(NOME_ABA_RATEIO)
+    If EmMicrosoftExcel() Then
+        Verificar "Modelo: validação de dados na coluna Valor", _
+            ws.Range("C2").Validation.Type = xlValidateDecimal
+    Else
+        Ignorar "Modelo: validação de dados na coluna Valor", "validação de dados não verificada no LibreOffice"
+    End If
     ws.Range("A2:C3").Value = MontarLinhas(101, "Taxa", 450, 102, "Taxa", 450)
     ws.Range(CELULA_TOTAL_ESPERADO).Value = 900
     ValidarPastaDeTrabalho wb, NOME_ABA_RATEIO, CELULA_TOTAL_ESPERADO, ToleranciaPadrao(), resultado

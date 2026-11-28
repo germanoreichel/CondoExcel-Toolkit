@@ -13,6 +13,7 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.worksheet.datavalidation import DataValidation
 
 from . import config as cfg
 
@@ -117,6 +118,19 @@ def criar_planilha_rateio(
     celula_total.border = BORDA
     nota = ws.cell(celula_total.row + 1, celula_total.column, "Informe aqui o total do rateio")
     nota.font = Font(italic=True, size=9, color="7F7F7F")
+
+    # Validação de dados: impede valores negativos ou não numéricos já na digitação.
+    # (Não substitui o validador: textos colados e valores anteriores não são checados pelo Excel.)
+    valores = DataValidation(
+        type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=True,
+        showErrorMessage=True, errorStyle="stop",
+        errorTitle="Valor inválido",
+        error="Informe um valor em reais, igual ou maior que zero (ex.: 1.234,56).",
+        showInputMessage=True, promptTitle="Valor", prompt="Valor em reais, sem negativos. Ex.: 1.234,56",
+    )
+    valores.add(f"C{cfg.LINHA_CABECALHO + 1}:C{max(cfg.LINHA_CABECALHO + quantidade, 1000)}")
+    valores.add(cfg.CELULA_TOTAL_ESPERADO_PADRAO)
+    ws.add_data_validation(valores)
 
     for coluna, largura in {"A": 12, "B": 34, "C": 16, "D": 3, "E": 18, "F": 3, "G": 48}.items():
         ws.column_dimensions[coluna].width = largura

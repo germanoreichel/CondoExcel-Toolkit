@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-VERSAO = "0.2.0"
+VERSAO = "0.2.1"
 
 # Layout padrão da planilha de rateio
 NOME_ABA_PADRAO = "RATEIO"

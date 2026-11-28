@@ -107,6 +107,11 @@ Public Function CriarPastaModeloRateio() As Workbook
     ws.Columns("G").ColumnWidth = 48
     ws.Range(ws.Cells(LINHA_CABECALHO, COLUNA_UNIDADE), ws.Cells(ultimaLinha, COLUNA_VALOR)).AutoFilter
 
+    ' Validação de dados: impede valores negativos ou não numéricos já na digitação
+    ' (não substitui o validador: textos colados não são checados pelo Excel).
+    AplicarValidacaoValor ws.Range(ws.Cells(LINHA_CABECALHO + 1, COLUNA_VALOR), ws.Cells(1000, COLUNA_VALOR))
+    AplicarValidacaoValor celulaTotal
+
     ' Aba de instruções
     Set wsInstrucoes = wb.Worksheets.Add(After:=ws)
     wsInstrucoes.Name = "INSTRUCOES"
@@ -123,6 +128,23 @@ Public Function CriarPastaModeloRateio() As Workbook
 
     Set CriarPastaModeloRateio = wb
 End Function
+
+Private Sub AplicarValidacaoValor(ByVal intervalo As Range)
+    On Error Resume Next   ' recurso de conveniência: se não houver suporte, o modelo segue sem ele
+    With intervalo.Validation
+        .Delete
+        .Add Type:=xlValidateDecimal, AlertStyle:=xlValidAlertStop, _
+             Operator:=xlGreaterEqual, Formula1:="0"
+        .IgnoreBlank = True
+        .InputTitle = "Valor"
+        .InputMessage = "Valor em reais, sem negativos. Ex.: 1.234,56"
+        .ErrorTitle = "Valor inválido"
+        .ErrorMessage = "Informe um valor em reais, igual ou maior que zero (ex.: 1.234,56)."
+        .ShowInput = True
+        .ShowError = True
+    End With
+    On Error GoTo 0
+End Sub
 
 Private Sub AplicarBordasModelo(ByVal intervalo As Range)
     Dim indiceBorda As Variant

@@ -62,6 +62,14 @@ are in Portuguese. Every new behavior needs a test.
 **Testing VBA:**
 - In Excel, import the 6 modules and run `ExecutarTestesCondoExcel`.
 - Without Excel, run `python3 scripts/testar_vba_libreoffice.py`. This is a useful signal, not a replacement for Excel.
+- Run the randomized parity check with `python3 scripts/fuzz_paridade.py --casos 300` after changing rules or messages.
+
+## Releasing (maintainers)
+
+1. Bump the version in `config.py`, `pyproject.toml`, `modCondoExcelConfig.bas`, and `CITATION.cff`.
+2. Update `CHANGELOG.md`.
+3. Push to `main` and wait for green CI.
+4. Run **Actions › Release › Run workflow** with the version. The workflow tests the code, builds the packages, and publishes the tag and release with notes from the CHANGELOG.
 
 ## Pull requests
 

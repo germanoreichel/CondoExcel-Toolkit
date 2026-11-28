@@ -1,19 +1,21 @@
 # Plano de testes / Test plan
 
-## 1. Situação atual (v0.2.0)
+## 1. Situação atual (v0.2.1)
 
 | Implementação | Como foi testada | Resultado |
 |---|---|---|
-| Python | `python -m pytest` (139 testes) e `ruff check .`, em Linux com Python 3.13 | 139 aprovados; lint sem achados |
+| Python | `python -m pytest` (140 testes) e `ruff check .`, em Linux com Python 3.13 | 140 aprovados; cobertura de 96%; lint sem achados |
 | Python (CI) | GitHub Actions: 9 jobs (lint + Python 3.10–3.13 em Windows e Ubuntu), incluindo os atalhos `.bat` no Windows, modelo e JSON | executa a cada push/PR; resultado em [Actions](https://github.com/germanoreichel/CondoExcel-Toolkit/actions) |
-| VBA | `ExecutarTestesCondoExcel` no **LibreOffice 24.2** (modo VBA), via `scripts/testar_vba_libreoffice.py` | 87 aprovados, 0 falhas, 2 ignorados* |
+| VBA | `ExecutarTestesCondoExcel` no **LibreOffice 24.2** (modo VBA), via `scripts/testar_vba_libreoffice.py` | 87 aprovados, 0 falhas, 3 ignorados* |
 | VBA × Python | Relatórios das três planilhas de exemplo (inclusive no modo de vários itens), comparados célula a célula em todas as abas (`scripts/comparar_relatorios.py`) | idênticos (exceto data/hora) |
+| Paridade aleatória | `scripts/fuzz_paridade.py`: 900 planilhas aleatórias (sementes 1, 2 e 3), comparando ocorrências com a mensagem completa, soma e subtotais | 3.600/3.600 verificações iguais. Com um defeito injetado de propósito, o teste apontou 34 divergências. |
 | VBA no **Microsoft Excel** | **ainda não executado** | **pendente: seção 3** |
 
 \* No LibreOffice: (a) `CDec` não existe no Linux e foi trocado por `CCur`
 (4 casas decimais); (b) erros de fórmula são lidos como número, então o teste
 de `#DIV/0!` em planilha é ignorado; (c) `Worksheet.FilterMode` não existe, então
-a checagem de preservação do filtro é ignorada; (d) os módulos são unidos em um só,
+a checagem de preservação do filtro é ignorada; (d) a validação de dados do
+modelo não é conferida; (e) os módulos são unidos em um só,
 porque o LibreOffice não reconhece `Public Type` de outro módulo. Por isso o
 teste no Excel continua necessário.
 
@@ -73,7 +75,7 @@ de bug" ou "Resultado de teste do VBA") e em `docs/OPEN_SOURCE_IMPACT.md`.
 1. `Ctrl+G` para abrir a Janela Imediata.
 2. `Alt+F8` › `ExecutarTestesCondoExcel` › Executar.
 
-**Esperado:** mensagem "Todos os 89 testes foram aprovados." e, na Janela
+**Esperado:** mensagem "Todos os 90 testes foram aprovados." e, na Janela
 Imediata, `Falhas: 0 | Ignorados: 0`. Se houver falhas, copie todo o
 conteúdo da Janela Imediata para a issue.
 
@@ -96,7 +98,7 @@ conteúdo da Janela Imediata para a issue.
 1. Salve o relatório do VBA como `relatorio_vba.xlsx`.
 2. Execute:
    ```bash
-   python scripts/comparar_relatorios.py examples/Relatorio_Exemplo_Rateio.xlsx relatorio_vba.xlsx
+   python scripts/comparar_relatorios.py examples/Exemplo_Rateio_relatorio_validacao.xlsx relatorio_vba.xlsx
    ```
 
 **Esperado:** `Relatórios equivalentes: 4 abas, 173 células comparadas.`
@@ -128,7 +130,7 @@ conteúdo da Janela Imediata para a issue.
 com 101 = R$ 495,00, 102 = R$ 495,00, 103 = R$ 862,50, 104 = R$ 495,00 e TOTAL
 R$ 2.347,50. (2) **REVISAR** com `UNIDADE_DUPLICADA` nas linhas 3, 5, 7, 8 e 10.
 Para conferir com o Python, salve o relatório de (1) e compare com
-`examples/Relatorio_Exemplo_Rateio_Varios_Itens.xlsx` (como em T4).
+`examples/Exemplo_Rateio_Varios_Itens_relatorio_validacao.xlsx` (como em T4).
 
 ### T9: Planilha modelo
 1. Execute `CriarModeloRateio`.
@@ -151,5 +153,15 @@ python -m pytest
 # VBA no LibreOffice (Linux, indicativo)
 python3 scripts/testar_vba_libreoffice.py
 python3 scripts/testar_vba_libreoffice.py --planilha examples/Exemplo_Rateio.xlsx --relatorio /tmp/vba.xlsx
-python3 scripts/comparar_relatorios.py examples/Relatorio_Exemplo_Rateio.xlsx /tmp/vba.xlsx
+python3 scripts/comparar_relatorios.py examples/Exemplo_Rateio_relatorio_validacao.xlsx /tmp/vba.xlsx
+
+# Paridade aleatória Python × VBA (LibreOffice; cerca de 1 minuto a cada 100 casos)
+python3 scripts/fuzz_paridade.py --casos 300 --semente 1
 ```
+
+Para rodar a paridade aleatória **no Excel**:
+1. Gere o módulo com `python scripts/fuzz_paridade.py --casos 40 --somente-gerar modCondoExcelFuzz.bas`.
+2. Importe-o junto com os 6 módulos.
+3. Execute a macro `ExecutarFuzz`.
+
+O resultado aparece na Janela Imediata.

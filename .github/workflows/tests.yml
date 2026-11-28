@@ -42,8 +42,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
 
-      - name: Executar testes
-        run: python -m pytest -v
+      - name: Executar testes (com cobertura mínima de 90%)
+        run: python -m pytest -v --cov=condoexcel --cov-report=term-missing --cov-fail-under=90
 
       - name: Validar planilhas de exemplo (códigos de saída esperados)
         shell: bash
@@ -57,6 +57,11 @@ jobs:
           python -m condoexcel examples/Exemplo_Rateio_Varios_Itens.xlsx --varios-itens --json -o "$RUNNER_TEMP/varios.xlsx"
           test -f "$RUNNER_TEMP/varios.json"
           python -m condoexcel --criar-modelo "$RUNNER_TEMP/modelo.xlsx"
+          set +e
+          python -m condoexcel examples --resumido
+          codigo=$?
+          set -e
+          test "$codigo" -eq 1 || { echo "Esperado código 1 na pasta de exemplos, obtido $codigo"; exit 1; }
 
       - name: Atalho Validar_Rateio.bat (Windows)
         if: runner.os == 'Windows'

@@ -30,6 +30,7 @@ existe para demonstrar trabalho legítimo e colaboração real.
 |---|---|---|---|
 | 0.1.0 | _(data do release)_ | _(link do release)_ | MVP: validador de rateios em Python e VBA |
 | 0.2.0 | _(data do release)_ | _(link do release)_ | Vários itens por unidade, subtotais, modelo, lote e JSON |
+| 0.2.1 | _(data do release)_ | _(link do release)_ | Teste de paridade aleatório, pacotes de release, validação de dados no modelo |
 
 ## Contribuições recebidas
 
@@ -53,7 +54,7 @@ existe para demonstrar trabalho legítimo e colaboração real.
 
 | Data | Versão do Excel / SO | Resultado de `ExecutarTestesCondoExcel` | Quem testou | Link |
 |---|---|---|---|---|
-| 2026-11-28 | LibreOffice 24.2 (modo de compatibilidade VBA), Linux, v0.2.0 | 87 aprovados, 0 falhas, 2 ignorados (CDec substituído por CCur) | Desenvolvimento | — |
+| 2026-11-28 | LibreOffice 24.2 (modo de compatibilidade VBA), Linux, v0.2.1 | 87 aprovados, 0 falhas, 3 ignorados (CDec substituído por CCur); paridade aleatória 3.600/3.600 | Desenvolvimento | — |
 
 ## Usuários reais (com autorização)
 
@@ -73,6 +74,7 @@ Registro transparente do uso de IA no desenvolvimento.
 
 | Data | Versão | O que foi feito com apoio de IA | Revisão humana |
 |---|---|---|---|
+| 2026-11-28 | 0.2.1 | Teste de paridade aleatório, workflow e pacotes de release, validação de dados no modelo, `--resumido`, cobertura na CI, implementados com Claude a pedido do mantenedor | _(registrar revisão do mantenedor)_ |
 | 2026-11-28 | 0.2.0 | Modo de vários itens por unidade, subtotais, planilha modelo, lote, JSON e atalhos, implementados com Claude a pedido do mantenedor | _(registrar revisão do mantenedor)_ |
 | 2026-11-28 | 0.1.0 | Estrutura inicial do repositório, implementação Python e VBA, testes, planilhas de exemplo e documentação bilíngue, gerados com Claude a partir de uma especificação escrita pelo mantenedor | _(registrar revisão do mantenedor)_ |
 

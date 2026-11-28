@@ -1,0 +1,74 @@
+name: Release
+
+# Publica um release com pacotes prontos para download.
+# Como usar: aba Actions > Release > Run workflow, informe a versão (ex.: 0.2.0)
+# e, opcionalmente, o commit da versão (padrão: último commit do main).
+# O workflow testa o código daquele commit, gera os pacotes
+# (scripts/empacotar_release.py), monta as notas a partir do CHANGELOG.md
+# (scripts/notas_release.py) e cria a tag v<versão> com o release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão sem o 'v' (ex.: 0.2.0). Deve ser igual a condoexcel.config.VERSAO no commit."
+        required: true
+      commit:
+        description: "Commit (SHA) da versão. Vazio = último commit do main."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ferramentas de release (main)
+        uses: actions/checkout@v4
+        with:
+          path: ferramentas
+
+      - name: Código da versão
+        uses: actions/checkout@v4
+        with:
+          path: alvo
+          ref: ${{ inputs.commit || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Conferir versão
+        run: |
+          VERSAO_CODIGO=$(python -c "import re,pathlib;print(re.search(r'VERSAO = \"([^\"]+)\"',pathlib.Path('alvo/src/python/condoexcel/config.py').read_text()).group(1))")
+          echo "Versão no código: $VERSAO_CODIGO"
+          test "$VERSAO_CODIGO" = "${{ inputs.versao }}" || { echo "A versão informada não confere com o código."; exit 1; }
+          if git -C alvo ls-remote --exit-code --tags origin "refs/tags/v${{ inputs.versao }}" >/dev/null; then
+            echo "A tag v${{ inputs.versao }} já existe."; exit 1
+          fi
+
+      - name: Testes do código da versão
+        working-directory: alvo
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q
+
+      - name: Pacotes
+        run: python ferramentas/scripts/empacotar_release.py --raiz alvo --saida dist
+
+      - name: Notas do release
+        run: python ferramentas/scripts/notas_release.py "${{ inputs.versao }}" ferramentas/CHANGELOG.md > notas.md
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git -C alvo rev-parse HEAD)
+          gh release create "v${{ inputs.versao }}" dist/* \
+            --repo "${{ github.repository }}" \
+            --target "$SHA" \
+            --title "CondoExcel Toolkit ${{ inputs.versao }}" \
+            --notes-file notas.md

@@ -2,7 +2,7 @@
 
 [![Testes](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.2.0-informational)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.2.1-informational)
 
 > 🇺🇸 English version: [README.en.md](README.en.md)
 
@@ -53,7 +53,7 @@ original**.
 
 ## Ferramenta disponível: Validador de Rateios
 
-Versão **0.2.0**. A ferramenta verifica:
+Versão **0.2.1**. A ferramenta verifica:
 
 | Grupo | Verificações |
 |---|---|
@@ -77,7 +77,7 @@ Todas as regras estão descritas, com exemplos, em
 Além da conferência, a ferramenta oferece:
 
 - **Subtotais por unidade e por descrição** no relatório, para conferir o valor de cada boleto e de cada tipo de cobrança;
-- **planilha modelo** em branco, já no layout certo (Python ou macro);
+- **planilha modelo** em branco, já no layout certo e com validação de dados que impede valores negativos ou não numéricos na digitação (Python ou macro);
 - **validação em lote**: uma pasta inteira de rateios de uma vez (Python);
 - **saída em JSON**, para integração com outros sistemas (Python);
 - **atalhos de arrastar e soltar** para Windows.
@@ -85,7 +85,7 @@ Além da conferência, a ferramenta oferece:
 ### Relatório gerado
 
 Imagens reais do relatório gerado para a planilha de demonstração
-(`examples/Relatorio_Exemplo_Rateio.xlsx`):
+(`examples/Exemplo_Rateio_relatorio_validacao.xlsx`):
 
 ![Resumo do relatório](docs/img/relatorio_resumo.png)
 
@@ -179,6 +179,7 @@ Opções úteis:
 | `--tolerancia 0,05` | tolerância da conferência (padrão: `0,01`) |
 | `--varios-itens` | vários itens por unidade (taxa, fundo de reserva, extras) |
 | `--json` | salva também o resultado em `.json`, ao lado do relatório |
+| `--resumido` | uma linha por planilha, útil para pastas com muitos arquivos |
 | `--sobrescrever` | permite substituir um relatório existente (nunca a planilha original) |
 | `--criar-modelo novo.xlsx` | cria uma planilha de rateio em branco, no layout esperado |
 
@@ -205,6 +206,12 @@ Abra a planilha de rateio, pressione `Alt+F8` e execute uma das macros:
 O relatório abre em uma **nova pasta de trabalho**, e a planilha original não é
 modificada.
 
+## Downloads
+
+Cada [release](https://github.com/germanoreichel/CondoExcel-Toolkit/releases) traz:
+- um pacote **VBA** (`.zip` com os módulos, as planilhas de exemplo e um LEIA-ME), para quem só usa Excel;
+- o pacote **Python** (`.whl`), instalável com `python -m pip install arquivo.whl`.
+
 ## Planilha de demonstração
 
 A pasta [`examples/`](examples) contém planilhas com dados **fictícios**:
@@ -214,7 +221,7 @@ A pasta [`examples/`](examples) contém planilhas com dados **fictícios**:
 | `Exemplo_Rateio.xlsx` | 14 lançamentos com erros propositais, explicados na coluna G | REVISAR |
 | `Exemplo_Rateio_Valido.xlsx` | 4 lançamentos corretos (total R$ 975,00) | APROVADO |
 | `Exemplo_Rateio_Varios_Itens.xlsx` | 9 lançamentos: taxa, fundo de reserva e chamada extra por unidade | APROVADO com `--varios-itens` |
-| `Relatorio_Exemplo_Rateio*.xlsx` | relatórios gerados pela ferramenta para as planilhas acima | — |
+| `Exemplo_Rateio*_relatorio_validacao.xlsx` | relatórios gerados pela ferramenta para as planilhas acima | — |
 
 Cada planilha também tem uma aba **INSTRUCOES** com o passo a passo.
 
@@ -247,19 +254,25 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-- **Python:** 139 testes automatizados (pytest) e verificação de estilo
-  (ruff), executados no GitHub Actions em Windows e Linux com Python 3.10 a
-  3.13. No Windows, os atalhos `.bat` também são testados.
+- **Python:** 140 testes automatizados (pytest), com cobertura de 96% do código
+  (mínimo exigido: 90%), e verificação de estilo (ruff). Rodam no GitHub Actions
+  em Windows e Linux com Python 3.10 a 3.13. No Windows, os atalhos `.bat`
+  também são testados.
 - **VBA:** o módulo `modCondoExcelTestes.bas` executa os mesmos 32 casos de
   paridade do Python, além de testes de subtotais, funções auxiliares, planilha e modelo. O
   roteiro manual de validação no Excel está em [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
+- **Paridade aleatória:** `scripts/fuzz_paridade.py` gera centenas de planilhas
+  com conteúdo aleatório e confere, no VBA, cada ocorrência (com a mensagem
+  completa), a soma e os subtotais calculados pelo Python. Na 0.2.1 foram 900
+  casos (3.600 verificações), sem nenhuma divergência. O teste também foi
+  conferido com um defeito introduzido de propósito: ele apontou 34 divergências.
 
 Veja a situação dos testes VBA na seção de limitações abaixo.
 
 ## Limitações conhecidas
 
 - **VBA ainda não foi executado no Microsoft Excel.** Os testes VBA foram
-  executados no LibreOffice, em modo de compatibilidade VBA: 87 aprovados e 2
+  executados no LibreOffice, em modo de compatibilidade VBA: 87 aprovados e 3
   ignorados (recursos que o LibreOffice não tem). Os relatórios gerados pelo VBA
   e pelo Python para as três planilhas de exemplo foram idênticos, em todas as abas. Porém o LibreOffice não implementa o tipo `Decimal`
   (`CDec`) no Linux, e nesses testes ele foi substituído por `Currency`. A

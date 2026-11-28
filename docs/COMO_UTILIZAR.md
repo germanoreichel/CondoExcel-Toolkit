@@ -42,6 +42,11 @@ A validação **não altera nada** na planilha: ela apenas lê os dados.
 
 ### Alterando as configurações do VBA
 
+A macro `CriarModeloRateio` também cria a planilha com **validação de dados**
+na coluna Valor e no total esperado. O Excel recusa, já na digitação, valores
+negativos ou não numéricos. Valores colados de outra planilha não passam por
+essa checagem, por isso a validação pela macro continua necessária.
+
 Edite as constantes no início de `modCondoExcelConfig`:
 
 ```vba
@@ -84,6 +89,7 @@ python -m condoexcel --criar-modelo NOVO.xlsx
   --tolerancia VALOR       tolerância da conferência. Padrão: 0,01
   --varios-itens           vários itens por unidade (taxa, fundo de reserva, extras)
   --json                   também salva o resultado em .json (mesmo nome do relatório)
+  --resumido               uma linha por planilha (útil para pastas com muitos arquivos)
   --sobrescrever           permite substituir um relatório já existente
   --criar-modelo ARQUIVO   cria uma planilha de rateio em branco e termina
   --version                mostra a versão
@@ -103,6 +109,9 @@ python -m condoexcel rateio.xlsx --varios-itens
 
 # Todas as planilhas de uma pasta (relatórios já gerados e arquivos ~$ são ignorados)
 python -m condoexcel "C:\Rateios\2026-11"
+
+# Pasta inteira, uma linha por planilha
+python -m condoexcel "C:\Rateios\2026-11" --resumido
 
 # Resultado também em JSON, para integração com outros sistemas
 python -m condoexcel rateio.xlsx --json

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Se você usar este software, cite-o conforme os metadados abaixo. / If you use this software, please cite it as below."
+title: "CondoExcel Toolkit"
+abstract: "Ferramentas open source (VBA e Python) para validar planilhas de rateio condominial em Excel. / Open-source VBA and Python tools to validate condominium fee allocation spreadsheets in Excel."
+type: software
+authors:
+  - given-names: "Germano Kroth"
+    family-names: "Reichel"
+version: "0.2.1"
+license: MIT
+repository-code: "https://github.com/germanoreichel/CondoExcel-Toolkit"
+keywords:
+  - excel
+  - vba
+  - python
+  - condominio
+  - rateio
+  - validacao

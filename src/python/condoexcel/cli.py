@@ -74,6 +74,8 @@ def criar_parser() -> argparse.ArgumentParser:
     p.add_argument("--varios-itens", action="store_true",
                    help="permite vários lançamentos por unidade (taxa, fundo de reserva...); "
                         "só a repetição da mesma unidade + descrição vira erro")
+    p.add_argument("--resumido", action="store_true",
+                   help="mostra uma linha por planilha (útil para pastas com muitos arquivos)")
     p.add_argument("--json", action="store_true",
                    help="também salva o resultado em .json (mesmo nome do relatório)")
     p.add_argument("--sobrescrever", action="store_true",
@@ -144,13 +146,18 @@ def _validar_um(entrada_texto: Path, args, configuracao: cfg.Configuracao) -> in
         return _erro(f"sem permissão para salvar '{saida}'. Se o arquivo estiver aberto no Excel, "
                      "feche-o e tente novamente.")
 
-    print(f"CondoExcel Toolkit {cfg.VERSAO} — Validação de rateio: {entrada.name}")
-    print("-" * 60)
-    print(texto_resumo(resultado))
-    print("-" * 60)
-    print(f"Relatório salvo em: {caminho.resolve()}")
-    if caminho_json:
-        print(f"JSON salvo em: {caminho_json.resolve()}")
+    if args.resumido:
+        print(f"{resultado.resultado_final:<8}  {entrada.name}  "
+              f"({resultado.quantidade_erros} erro(s), {resultado.quantidade_avisos} aviso(s))  "
+              f"-> {caminho.name}")
+    else:
+        print(f"CondoExcel Toolkit {cfg.VERSAO} — Validação de rateio: {entrada.name}")
+        print("-" * 60)
+        print(texto_resumo(resultado))
+        print("-" * 60)
+        print(f"Relatório salvo em: {caminho.resolve()}")
+        if caminho_json:
+            print(f"JSON salvo em: {caminho_json.resolve()}")
     return SAIDA_APROVADO if resultado.aprovado else SAIDA_REVISAR
 
 
@@ -197,12 +204,13 @@ def main(argv: list[str] | None = None) -> int:
 
     codigos = []
     for indice, arquivo in enumerate(arquivos):
-        if indice:
+        if indice and not args.resumido:
             print()
         codigos.append(_validar_um(arquivo, args, configuracao))
 
     if len(arquivos) > 1:
-        print()
+        if not args.resumido:
+            print()
         print("=" * 60)
         print(f"{len(arquivos)} planilhas: {codigos.count(SAIDA_APROVADO)} aprovada(s), "
               f"{codigos.count(SAIDA_REVISAR)} para revisar, "
