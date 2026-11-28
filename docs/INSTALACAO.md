@@ -25,7 +25,8 @@ ficam na pasta `src/vba`:
 | `modCondoExcelUtils.bas` | Sim | funções auxiliares (conversão de valores, formatação) |
 | `modCondoExcelRateio.bas` | Sim | regras de validação e a macro `ValidarRateio` |
 | `modCondoExcelRelatorios.bas` | Sim | geração do relatório |
-| `modCondoExcelTestes.bas` | Não | testes automatizados (`ExecutarTestesCondoExcel`) |
+| `modCondoExcelModelo.bas` | Não | planilha modelo em branco (`CriarModeloRateio`) |
+| `modCondoExcelTestes.bas` | Não | testes automatizados (`ExecutarTestesCondoExcel`); requer o módulo de modelo |
 
 ### 2. Habilite a guia Desenvolvedor (opcional)
 
@@ -122,7 +123,8 @@ O resultado esperado é `Resultado final ......: APROVADO`.
 
 ### 6. (Opcional) Atalho de arrastar e soltar no Windows
 
-Na pasta do projeto há o arquivo **`Validar_Rateio.bat`**. Arraste uma ou mais
+Na pasta do projeto há os arquivos **`Validar_Rateio.bat`** e
+**`Validar_Rateio_Varios_Itens.bat`**, este para vários itens por unidade. Arraste uma ou mais
 planilhas sobre ele para validá-las sem digitar comandos. Você também pode criar
 um atalho dele na Área de Trabalho (botão direito › Enviar para › Área de
 trabalho) e arrastar as planilhas sobre o atalho.

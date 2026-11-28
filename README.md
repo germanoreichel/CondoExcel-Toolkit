@@ -2,7 +2,7 @@
 
 [![Testes](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.0-informational)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.2.0-informational)
 
 > 🇺🇸 English version: [README.en.md](README.en.md)
 
@@ -53,11 +53,12 @@ original**.
 
 ## Ferramenta disponível: Validador de Rateios
 
-Versão **0.1.0 (MVP)**. A ferramenta verifica:
+Versão **0.2.0**. A ferramenta verifica:
 
 | Grupo | Verificações |
 |---|---|
-| Unidades | vazias, duplicadas (sem diferenciar maiúsculas e ignorando espaços), linhas parcialmente preenchidas; linhas totalmente vazias são ignoradas |
+| Unidades | vazias, duplicadas (sem diferenciar maiúsculas e ignorando espaços), linhas parcialmente preenchidas |
+| Vários itens por unidade | modo opcional: a mesma unidade pode ter taxa, fundo de reserva, chamada extra...; só a repetição da mesma unidade **e** descrição vira erro (`LANCAMENTO_DUPLICADO`) |
 | Descrições | vazias ou só com espaços (descrições longas são permitidas) |
 | Linhas | linhas ocultas ou escondidas por filtro **também são conferidas**; linhas totalmente vazias são ignoradas |
 | Valores | vazios, não numéricos, negativos, zero (aviso), número salvo como texto (aviso), mais de 2 casas decimais (aviso); formato brasileiro `1.234,56`; cálculo em Decimal, sem erro de arredondamento |
@@ -73,6 +74,14 @@ origem, a **unidade** e a **severidade**:
 Todas as regras estão descritas, com exemplos, em
 [docs/REGRAS_DE_VALIDACAO.md](docs/REGRAS_DE_VALIDACAO.md).
 
+Além da conferência, a ferramenta oferece:
+
+- **Subtotais por unidade e por descrição** no relatório, para conferir o valor de cada boleto e de cada tipo de cobrança;
+- **planilha modelo** em branco, já no layout certo (Python ou macro);
+- **validação em lote**: uma pasta inteira de rateios de uma vez (Python);
+- **saída em JSON**, para integração com outros sistemas (Python);
+- **atalhos de arrastar e soltar** para Windows.
+
 ### Relatório gerado
 
 Imagens reais do relatório gerado para a planilha de demonstração
@@ -81,6 +90,8 @@ Imagens reais do relatório gerado para a planilha de demonstração
 ![Resumo do relatório](docs/img/relatorio_resumo.png)
 
 ![Inconsistências do relatório](docs/img/relatorio_inconsistencias.png)
+
+![Subtotais por unidade](docs/img/relatorio_total_por_unidade.png)
 
 ## Instalação
 
@@ -107,7 +118,8 @@ O `requirements.txt` instala a biblioteca openpyxl e o próprio pacote
 2. No Excel, pressione `Alt+F11` para abrir o Editor do VBA.
 3. Use **Arquivo › Importar arquivo...** e importe os quatro módulos principais:
    `modCondoExcelConfig.bas`, `modCondoExcelUtils.bas`, `modCondoExcelRateio.bas`
-   e `modCondoExcelRelatorios.bas`. O módulo `modCondoExcelTestes.bas` é opcional.
+   e `modCondoExcelRelatorios.bas`. Os módulos `modCondoExcelModelo.bas` (planilha
+   modelo) e `modCondoExcelTestes.bas` (testes) são opcionais.
 4. Salve sua pasta de trabalho como **.xlsm**, ou importe os módulos na sua
    *Pasta de Trabalho Pessoal de Macros* para usá-los em qualquer planilha.
 
@@ -121,8 +133,10 @@ A1:C1, os lançamentos a partir da linha 2 e o **total esperado na célula E2**.
 ### Windows sem linha de comando: arraste e solte
 
 Arraste uma ou mais planilhas sobre o arquivo **`Validar_Rateio.bat`**, na pasta
-do projeto. O resumo aparece numa janela, e o relatório é salvo ao lado de cada
-planilha. É preciso ter feito a instalação do Python acima.
+do projeto. Para rateios com vários itens por unidade, use
+**`Validar_Rateio_Varios_Itens.bat`**. O resumo aparece numa janela, e o
+relatório é salvo ao lado de cada planilha. É preciso ter feito a instalação do
+Python acima.
 
 ### Python
 
@@ -133,9 +147,10 @@ python -m condoexcel arquivo_rateio.xlsx --output relatorio.xlsx
 Saída real para a planilha de demonstração:
 
 ```text
-CondoExcel Toolkit 0.1.0 — Validação de rateio: Exemplo_Rateio.xlsx
+CondoExcel Toolkit 0.2.0 — Validação de rateio: Exemplo_Rateio.xlsx
 ------------------------------------------------------------
 Aba analisada ........: RATEIO
+Vários itens/unidade .: não
 Linhas analisadas ....: 14
 Unidades .............: 12
 Erros ................: 8
@@ -162,14 +177,31 @@ Opções úteis:
 | `--celula-total` | célula do total esperado (padrão: `E2`) |
 | `--total 1.234,56` | informa o total esperado pela linha de comando |
 | `--tolerancia 0,05` | tolerância da conferência (padrão: `0,01`) |
+| `--varios-itens` | vários itens por unidade (taxa, fundo de reserva, extras) |
+| `--json` | salva também o resultado em `.json`, ao lado do relatório |
 | `--sobrescrever` | permite substituir um relatório existente (nunca a planilha original) |
+| `--criar-modelo novo.xlsx` | cria uma planilha de rateio em branco, no layout esperado |
+
+Também é possível validar **vários arquivos ou uma pasta inteira**:
+
+```bash
+python -m condoexcel "C:\Rateios\2026-11"          # todas as planilhas da pasta
+python -m condoexcel bloco_a.xlsx bloco_b.xlsx --varios-itens
+```
 
 Códigos de saída: `0` = APROVADO, `1` = REVISAR, `2` = não foi possível executar.
 Eles permitem usar a ferramenta em scripts e rotinas automáticas.
 
 ### VBA
 
-Abra a planilha de rateio, pressione `Alt+F8` e execute **`ValidarRateio`**.
+Abra a planilha de rateio, pressione `Alt+F8` e execute uma das macros:
+
+| Macro | Uso |
+|---|---|
+| `ValidarRateio` | uma linha por unidade (padrão) |
+| `ValidarRateioVariosItens` | vários itens por unidade |
+| `CriarModeloRateio` | abre uma planilha de rateio em branco, no layout esperado |
+
 O relatório abre em uma **nova pasta de trabalho**, e a planilha original não é
 modificada.
 
@@ -181,6 +213,7 @@ A pasta [`examples/`](examples) contém planilhas com dados **fictícios**:
 |---|---|---|
 | `Exemplo_Rateio.xlsx` | 14 lançamentos com erros propositais, explicados na coluna G | REVISAR |
 | `Exemplo_Rateio_Valido.xlsx` | 4 lançamentos corretos (total R$ 975,00) | APROVADO |
+| `Exemplo_Rateio_Varios_Itens.xlsx` | 9 lançamentos: taxa, fundo de reserva e chamada extra por unidade | APROVADO com `--varios-itens` |
 | `Relatorio_Exemplo_Rateio*.xlsx` | relatórios gerados pela ferramenta para as planilhas acima | — |
 
 Cada planilha também tem uma aba **INSTRUCOES** com o passo a passo.
@@ -214,11 +247,11 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-- **Python:** 120 testes automatizados (pytest) e verificação de estilo
+- **Python:** 139 testes automatizados (pytest) e verificação de estilo
   (ruff), executados no GitHub Actions em Windows e Linux com Python 3.10 a
-  3.13. No Windows, o atalho `Validar_Rateio.bat` também é testado.
-- **VBA:** o módulo `modCondoExcelTestes.bas` executa os mesmos 28 casos de
-  paridade do Python, além de testes de funções auxiliares e de planilha. O
+  3.13. No Windows, os atalhos `.bat` também são testados.
+- **VBA:** o módulo `modCondoExcelTestes.bas` executa os mesmos 32 casos de
+  paridade do Python, além de testes de subtotais, funções auxiliares, planilha e modelo. O
   roteiro manual de validação no Excel está em [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
 
 Veja a situação dos testes VBA na seção de limitações abaixo.
@@ -226,14 +259,14 @@ Veja a situação dos testes VBA na seção de limitações abaixo.
 ## Limitações conhecidas
 
 - **VBA ainda não foi executado no Microsoft Excel.** Os testes VBA foram
-  executados no LibreOffice, em modo de compatibilidade VBA: 79 aprovados e 2
-  ignorados (recursos que o LibreOffice não tem). Os relatórios gerados pelo VBA e pelo Python para as planilhas de
-  exemplo foram idênticos. Porém o LibreOffice não implementa o tipo `Decimal`
+  executados no LibreOffice, em modo de compatibilidade VBA: 87 aprovados e 2
+  ignorados (recursos que o LibreOffice não tem). Os relatórios gerados pelo VBA
+  e pelo Python para as três planilhas de exemplo foram idênticos, em todas as abas. Porém o LibreOffice não implementa o tipo `Decimal`
   (`CDec`) no Linux, e nesses testes ele foi substituído por `Currency`. A
   validação final no Excel para Windows segue o roteiro de
   [tests/TEST_PLAN.md](tests/TEST_PLAN.md). Resultados são bem-vindos em uma issue.
-- **Uma linha por unidade:** no MVP, uma unidade repetida é tratada como erro.
-  Rateios com vários itens por unidade estão previstos para a versão 0.2.
+- **Modo de validação por arquivo:** cada execução usa um único modo (uma linha
+  ou vários itens por unidade). Ainda não há conferência do valor esperado por unidade.
 - **Layout fixo:** colunas A–C e cabeçalho na linha 1. A aba e a célula do
   total são configuráveis.
 - **Fórmulas no Python:** o Python lê o último resultado salvo pelo Excel. Se o
@@ -249,10 +282,11 @@ Veja a situação dos testes VBA na seção de limitações abaixo.
 
 | Versão | Conteúdo |
 |---|---|
-| **0.1 (atual)** | validador de rateios em Python e VBA, relatório, exemplos, testes, documentação bilíngue |
-| 0.2 | melhorias na validação, relatório em PDF, totais por categoria, vários itens por unidade |
-| 0.3 | conferência de baixas e pagamentos, lançamentos duplicados, datas e vencimentos |
-| 0.4 | conferência de extratos bancários e comparação com lançamentos |
+| 0.1 | validador de rateios em Python e VBA, relatório, exemplos, testes, documentação bilíngue |
+| **0.2 (atual)** | vários itens por unidade, subtotais por unidade e descrição, planilha modelo, validação em lote, JSON |
+| 0.3 | relatório em PDF, valor esperado por unidade, layout configurável |
+| 0.4 | conferência de baixas e pagamentos, datas e vencimentos |
+| 0.5 | conferência de extratos bancários e comparação com lançamentos |
 | 1.0 | pacote consolidado, documentação completa e estabilidade para uso por terceiros |
 
 Detalhes em [docs/ROADMAP.md](docs/ROADMAP.md).

@@ -8,7 +8,7 @@ labels: testing, vba
 **Excel:** <!-- ex.: Microsoft 365, versão 2410, 64 bits -->
 **Sistema / OS:** <!-- ex.: Windows 11 -->
 **Configuração regional / Regional settings:** <!-- ex.: Português (Brasil) -->
-**Versão do CondoExcel Toolkit:** <!-- ex.: 0.1.0 -->
+**Versão do CondoExcel Toolkit:** <!-- ex.: 0.2.0 -->
 
 | Etapa | Resultado (✅/❌) | Observações |
 |---|---|---|

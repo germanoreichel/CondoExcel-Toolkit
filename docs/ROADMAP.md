@@ -6,7 +6,7 @@ mudar conforme o retorno de quem usa a ferramenta. Sugestões são bem-vindas em
 
 *This roadmap states intentions, not dated commitments. Suggestions are welcome as issues.*
 
-## ✅ MVP 0.1 (atual)
+## ✅ MVP 0.1
 - [x] Validador de rateios (Allocation Validator)
 - [x] Implementação Python (linha de comando + biblioteca)
 - [x] Implementação VBA
@@ -16,20 +16,25 @@ mudar conforme o retorno de quem usa a ferramenta. Sugestões são bem-vindas em
 - [x] Documentação bilíngue
 - [ ] **Validação dos módulos VBA no Microsoft Excel para Windows** ([TEST_PLAN](../tests/TEST_PLAN.md)). Pendente: até agora foram testados apenas no LibreOffice.
 
-## 0.2: melhorias na validação
-- Vários itens por unidade (taxa + fundo de reserva + chamada extra), com conferência por unidade
-- Comparação de totais por categoria (descrição)
+## ✅ 0.2: melhorias na validação (atual)
+- [x] Vários itens por unidade (taxa + fundo de reserva + chamada extra), com detecção de lançamento duplicado
+- [x] Subtotais por unidade e por descrição (categoria) no relatório
+- [x] Planilha modelo em branco (Python e macro)
+- [x] Validação em lote (vários arquivos ou pastas) e saída em JSON (Python)
+- [x] Atalhos de arrastar e soltar para Windows
+
+## 0.3: relatórios e configuração
 - Exportação do relatório em PDF
+- Conferência do valor esperado por unidade (ex.: fração ideal × despesa)
 - Layout configurável (colunas, linha do cabeçalho) por arquivo de configuração
 - Configuração do VBA em uma aba da própria planilha, em vez de constantes
-- Experiência de uso: botão/atalho de instalação do VBA e mensagens revisadas com usuários reais
+- Mensagens e fluxo revisados com usuários reais
 
-## 0.3: baixas e pagamentos
+## 0.4: baixas e pagamentos
 - Conferência de baixas e pagamentos
-- Identificação de lançamentos duplicados
 - Validação de datas e vencimentos
 
-## 0.4: extratos bancários
+## 0.5: extratos bancários
 - Conferência de extratos bancários (importação de CSV/OFX)
 - Comparação entre lançamentos e extrato
 - Identificação de divergências

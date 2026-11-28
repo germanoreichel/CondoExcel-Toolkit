@@ -8,18 +8,20 @@
 docs/REGRAS_DE_VALIDACAO.md  (single source of truth for rules)
         │
         ├── Python  src/python/condoexcel
-        │     cli.py       command line, safe output handling, exit codes
+        │     cli.py       command line (files/folders), safe output handling, exit codes
         │     workbook.py  reads .xlsx/.xlsm with openpyxl (read-only use)
         │     validator.py pure business rules (no I/O) → ResultadoValidacao
-        │     reports.py   writes the .xlsx report (RESUMO + INCONSISTENCIAS)
+        │     reports.py   writes the .xlsx report (summary, findings, subtotals) and JSON
+        │     modelo.py    creates a blank template workbook
         │     config.py    defaults
         │
         └── VBA  src/vba
-              modCondoExcelRateio      macro ValidarRateio, sheet → array, ValidarDados (rules)
+              modCondoExcelRateio      macros ValidarRateio / ValidarRateioVariosItens, ValidarDados (rules, subtotals)
               modCondoExcelRelatorios  report in a NEW workbook (same layout as Python)
               modCondoExcelUtils       parsing/formatting helpers (locale-independent)
               modCondoExcelConfig      settings + rule catalog
-              modCondoExcelTestes      28 parity cases + helper + worksheet tests
+              modCondoExcelModelo      macro CriarModeloRateio (blank template)
+              modCondoExcelTestes      32 parity cases + subtotal, helper, worksheet, template tests
 
 tests/casos_paridade.py ⇄ modCondoExcelTestes.bas  (kept in sync by tests/test_paridade_vba.py)
 ```
@@ -45,7 +47,9 @@ tests/casos_paridade.py ⇄ modCondoExcelTestes.bas  (kept in sync by tests/test
 
 ## Notable decisions
 
-- A duplicated unit is an ERRO because v0.1 assumes one row per unit.
+- There are two unit modes, chosen per run and shown in the report. One row per unit is the default; a repeated unit is an error. In multiple-items mode, only a repeated unit + description pair is an error.
+- Subtotals sum only valid amounts, so they always add up to the overall sum. Groups keep first-appearance order, which is easy to reproduce identically in VBA.
+- JSON output stores amounts as strings, to avoid float precision loss.
 - A zero amount is allowed but produces an AVISO.
 - A number stored as text is accepted with an AVISO, because Excel's `SUM` would ignore it.
 - Dot-decimal text is rejected as ambiguous.

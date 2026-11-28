@@ -4,6 +4,10 @@
 
 ## 1. Prepare a planilha
 
+> **Atalho:** gere uma planilha em branco já no formato certo com
+> `python -m condoexcel --criar-modelo novo_rateio.xlsx` ou com a macro
+> **`CriarModeloRateio`** no Excel.
+
 O validador espera este layout, que é o mesmo das planilhas de demonstração:
 
 | | A | B | C | D | E |
@@ -26,10 +30,12 @@ A validação **não altera nada** na planilha: ela apenas lê os dados.
 ## 2. Validar pelo Excel (VBA)
 
 1. Abra a planilha de rateio, com os módulos já importados (veja [INSTALACAO.md](INSTALACAO.md)).
-2. Pressione **Alt+F8**, selecione **ValidarRateio** e clique em **Executar**.
+2. Pressione **Alt+F8**, selecione a macro e clique em **Executar**:
+   - **`ValidarRateio`**: uma linha por unidade (padrão);
+   - **`ValidarRateioVariosItens`**: vários itens por unidade (taxa, fundo de reserva, extras).
 3. Uma mensagem mostra o resultado (APROVADO ou REVISAR) e as quantidades de erros e avisos.
-4. O relatório abre em uma **nova pasta de trabalho**, com as abas **RESUMO** e
-   **INCONSISTENCIAS**. Salve-a onde preferir.
+4. O relatório abre em uma **nova pasta de trabalho**, com as abas **RESUMO**,
+   **INCONSISTENCIAS**, **TOTAL_POR_UNIDADE** e **TOTAL_POR_DESCRICAO**. Salve-a onde preferir.
 
 > **Botão na planilha (opcional):** guia **Desenvolvedor › Inserir › Botão
 > (Controle de Formulário)**, desenhe o botão e associe a macro `ValidarRateio`.
@@ -42,6 +48,7 @@ Edite as constantes no início de `modCondoExcelConfig`:
 Public Const NOME_ABA_RATEIO As String = "RATEIO"
 Public Const CELULA_TOTAL_ESPERADO As String = "E2"
 Public Const TOLERANCIA_CENTAVOS As Long = 1      ' 1 = R$ 0,01; 5 = R$ 0,05
+Public Const PERMITIR_VARIOS_ITENS_POR_UNIDADE As Boolean = False   ' modo de ValidarRateio
 ```
 
 ## 3. Validar no Windows arrastando o arquivo
@@ -49,6 +56,10 @@ Public Const TOLERANCIA_CENTAVOS As Long = 1      ' 1 = R$ 0,01; 5 = R$ 0,05
 Com o Python instalado (veja [INSTALACAO.md](INSTALACAO.md)), arraste uma ou
 mais planilhas sobre **`Validar_Rateio.bat`**, na pasta do projeto. Uma janela
 mostra o resumo de cada planilha, e o relatório é salvo **ao lado da planilha**.
+Para rateios com vários itens por unidade, use **`Validar_Rateio_Varios_Itens.bat`**.
+
+Usuários avançados podem definir a variável de ambiente `CONDOEXCEL_OPCOES`
+(por exemplo, `--json --tolerancia 0,05`) para incluir opções nos atalhos.
 
 ## 4. Validar pela linha de comando (Python)
 
@@ -62,7 +73,8 @@ relatório e informa onde ele foi salvo. O resumo também aparece na tela.
 ### Opções
 
 ```text
-python -m condoexcel ARQUIVO [opções]
+python -m condoexcel ARQUIVO_OU_PASTA [ARQUIVO_OU_PASTA ...] [opções]
+python -m condoexcel --criar-modelo NOVO.xlsx
 
   -o, --output ARQUIVO     relatório (.xlsx). Padrão: <arquivo>_relatorio_validacao.xlsx
                            (se já existir: "... (2).xlsx", "... (3).xlsx"...)
@@ -70,7 +82,10 @@ python -m condoexcel ARQUIVO [opções]
   --celula-total CÉLULA    célula do total esperado. Padrão: E2
   --total VALOR            total esperado digitado (ex.: 1.234,56); ignora a célula
   --tolerancia VALOR       tolerância da conferência. Padrão: 0,01
+  --varios-itens           vários itens por unidade (taxa, fundo de reserva, extras)
+  --json                   também salva o resultado em .json (mesmo nome do relatório)
   --sobrescrever           permite substituir um relatório já existente
+  --criar-modelo ARQUIVO   cria uma planilha de rateio em branco e termina
   --version                mostra a versão
 ```
 
@@ -82,7 +97,28 @@ python -m condoexcel rateio_marco.xlsx --aba "Março" --celula-total H1 --tolera
 
 # Total informado na hora, sem célula na planilha
 python -m condoexcel rateio.xlsx --total "12.345,67"
+
+# Taxa + fundo de reserva + chamada extra na mesma unidade
+python -m condoexcel rateio.xlsx --varios-itens
+
+# Todas as planilhas de uma pasta (relatórios já gerados e arquivos ~$ são ignorados)
+python -m condoexcel "C:\Rateios\2026-11"
+
+# Resultado também em JSON, para integração com outros sistemas
+python -m condoexcel rateio.xlsx --json
 ```
+
+Com várias planilhas, cada uma tem o seu relatório. No final aparece um resumo
+como `3 planilhas: 2 aprovada(s), 1 para revisar, 0 com erro de execução.`, e o
+código de saída é o do pior resultado. A opção `--output` só vale para uma única planilha.
+
+### Saída em JSON
+
+Com `--json`, é salvo ao lado do relatório um arquivo `.json` com:
+- os mesmos dados do relatório: resumo, ocorrências e subtotais;
+- os valores como texto, sem perda de centavos.
+
+É útil para importar o resultado em outros sistemas ou painéis.
 
 Proteções da linha de comando:
 
@@ -118,9 +154,14 @@ for o in resultado.ocorrencias:
 
 ## 5. Lendo o relatório
 
-**RESUMO:** arquivo e aba analisados, data/hora, tolerância, linhas
+**RESUMO:** arquivo e aba analisados, data/hora, tolerância, modo (vários itens por unidade: Sim/Não), linhas
 analisadas, quantidade de unidades, erros e avisos, soma dos lançamentos, total
 esperado, diferença (soma − total esperado) e o **resultado final**.
+
+**TOTAL_POR_UNIDADE / TOTAL_POR_DESCRICAO:** subtotais para conferência, por
+exemplo do valor de cada boleto ou do total de "Fundo de reserva". Cada linha
+mostra quantos lançamentos o grupo tem e a soma dos valores válidos. A linha
+TOTAL bate com a soma dos lançamentos do RESUMO.
 
 **INCONSISTENCIAS:** uma linha por problema, com linha da planilha, unidade,
 severidade, código, tipo e descrição detalhada. A tabela tem filtros: filtre por
@@ -135,6 +176,7 @@ O significado de cada código está em [REGRAS_DE_VALIDACAO.md](REGRAS_DE_VALIDA
 
 ```bash
 python -m condoexcel examples/Exemplo_Rateio.xlsx --output meu_teste.xlsx
+python -m condoexcel examples/Exemplo_Rateio_Varios_Itens.xlsx --varios-itens
 ```
 
 A coluna G da planilha explica cada erro proposital, e o relatório deve

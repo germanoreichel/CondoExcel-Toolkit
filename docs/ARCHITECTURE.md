@@ -16,17 +16,18 @@ código, inclusive quem conhece bem Excel/VBA e pouco Python.
               ▼                                   ▼
    Python (src/python/condoexcel)        VBA (src/vba)
    ───────────────────────────────       ─────────────────────────────
-   cli.py        linha de comando        modCondoExcelRateio   macro ValidarRateio
+   cli.py        linha de comando, lote  modCondoExcelRateio   macros ValidarRateio(VariosItens)
    workbook.py   lê o .xlsx (openpyxl)     + leitura da aba para array
-   validator.py  REGRAS (puro)           modCondoExcelRateio   ValidarDados (regras)
-   reports.py    gera o relatório        modCondoExcelRelatorios  relatório
+   validator.py  REGRAS + subtotais      modCondoExcelRateio   ValidarDados (regras, subtotais)
+   reports.py    relatório .xlsx/.json   modCondoExcelRelatorios  relatório (4 abas)
+   modelo.py     planilha modelo         modCondoExcelModelo   macro CriarModeloRateio
    config.py     configurações           modCondoExcelConfig   configurações
                                          modCondoExcelUtils    conversões/formatação
               │                                   │
               └──────────────┬────────────────────┘
                              ▼
               tests/casos_paridade.py  ⇄  modCondoExcelTestes.bas
-              (28 casos idênticos, conferidos por tests/test_paridade_vba.py)
+              (32 casos idênticos, conferidos por tests/test_paridade_vba.py)
 ```
 
 ## Princípio 1: regras separadas da interface
@@ -92,7 +93,10 @@ dela). Para que o resultado seja igual em qualquer computador:
 
 | Decisão | Motivo |
 |---|---|
-| Unidade duplicada = ERRO | O MVP assume uma linha por unidade, como no exemplo do escopo. Vários itens por unidade ficam para a versão 0.2. |
+| Dois modos de validação de unidades | O padrão (uma linha por unidade) é o mais seguro para rateios simples. O modo "vários itens" (v0.2) atende rateios com taxa + fundo + extras e passa a conferir a repetição do par unidade + descrição (`LANCAMENTO_DUPLICADO`). O modo é escolhido por execução (`--varios-itens` ou a macro `ValidarRateioVariosItens`) e aparece no relatório. |
+| Subtotais somam só valores válidos | A soma dos subtotais bate sempre com a soma geral, facilitando a conferência. A quantidade de lançamentos inclui as linhas com valor inválido, para nada sumir do relatório. |
+| Grupos na ordem da 1ª aparição | Fácil de reproduzir igualmente no VBA (sem ordenação dependente de localidade) e próximo da ordem da planilha. |
+| JSON com valores em texto | Evita perda de precisão de `float` em sistemas que importam o resultado. |
 | Valor zero = AVISO | O escopo pede para permitir zero; o aviso apenas pede conferência. |
 | Número como texto é aceito (AVISO) | O valor é legível no padrão brasileiro, mas `SOMA` o ignoraria, então vale alertar. |
 | `450.00` (ponto decimal) é inválido | É ambíguo no padrão brasileiro, onde o ponto separa milhares. Rejeitar é mais seguro que adivinhar. |

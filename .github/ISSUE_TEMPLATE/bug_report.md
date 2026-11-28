@@ -10,7 +10,7 @@ labels: bug
 
 **Implementação / Implementation:** <!-- Python | VBA -->
 
-**Versão do CondoExcel Toolkit / Version:** <!-- ex.: 0.1.0 (python -m condoexcel --version) -->
+**Versão do CondoExcel Toolkit / Version:** <!-- ex.: 0.2.0 (python -m condoexcel --version) -->
 
 **Ambiente / Environment:**
 - Sistema operacional / OS:

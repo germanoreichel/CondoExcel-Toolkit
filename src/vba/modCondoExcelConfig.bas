@@ -13,7 +13,7 @@ Attribute VB_Name = "modCondoExcelConfig"
 Option Explicit
 
 '--- Versão ---------------------------------------------------------------------
-Public Const VERSAO_CONDOEXCEL As String = "0.1.0"
+Public Const VERSAO_CONDOEXCEL As String = "0.2.0"
 
 '--- Layout da planilha de rateio ----------------------------------------------
 Public Const NOME_ABA_RATEIO As String = "RATEIO"
@@ -28,6 +28,12 @@ Public Const CELULA_TOTAL_ESPERADO As String = "E2"
 Public Const CABECALHO_UNIDADE As String = "UNIDADE"
 Public Const CABECALHO_DESCRICAO As String = "DESCRICAO"
 Public Const CABECALHO_VALOR As String = "VALOR"
+
+'--- Modo de validação das unidades ----------------------------------------------
+' False: uma linha por unidade (unidade repetida = UNIDADE_DUPLICADA).
+' True:  vários itens por unidade (taxa, fundo de reserva, chamada extra...);
+'        só a repetição da mesma unidade + descrição vira LANCAMENTO_DUPLICADO.
+Public Const PERMITIR_VARIOS_ITENS_POR_UNIDADE As Boolean = False
 
 '--- Conferência do total ------------------------------------------------------
 ' Tolerância em centavos (1 = R$ 0,01). Veja a função ToleranciaPadrao.
@@ -45,6 +51,10 @@ Public Const SEVERIDADE_AVISO As String = "AVISO"
 '--- Relatório -------------------------------------------------------------------
 Public Const NOME_ABA_RESUMO As String = "RESUMO"
 Public Const NOME_ABA_INCONSISTENCIAS As String = "INCONSISTENCIAS"
+Public Const NOME_ABA_TOTAL_UNIDADE As String = "TOTAL_POR_UNIDADE"
+Public Const NOME_ABA_TOTAL_DESCRICAO As String = "TOTAL_POR_DESCRICAO"
+Public Const TEXTO_SEM_UNIDADE As String = "(sem unidade)"
+Public Const TEXTO_SEM_DESCRICAO As String = "(sem descrição)"
 
 '-------------------------------------------------------------------------------
 ' Tolerância padrão como Decimal (R$ 0,01).
@@ -64,6 +74,7 @@ Public Function NomeDaRegra(ByVal codigo As String) As String
         Case "SEM_LANCAMENTOS": NomeDaRegra = "Planilha sem lançamentos"
         Case "UNIDADE_VAZIA": NomeDaRegra = "Unidade sem identificação"
         Case "UNIDADE_DUPLICADA": NomeDaRegra = "Unidade duplicada"
+        Case "LANCAMENTO_DUPLICADO": NomeDaRegra = "Lançamento duplicado"
         Case "DESCRICAO_VAZIA": NomeDaRegra = "Descrição vazia"
         Case "VALOR_VAZIO": NomeDaRegra = "Valor vazio"
         Case "VALOR_INVALIDO": NomeDaRegra = "Valor não numérico"

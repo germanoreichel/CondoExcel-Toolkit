@@ -32,7 +32,8 @@ def montar(linhas, total, cabecalho=CABECALHO_PADRAO):
 
 @pytest.mark.parametrize("caso", CASOS, ids=[c["nome"] for c in CASOS])
 def test_casos_de_paridade(caso):
-    r = validar(montar(caso["linhas"], caso["total"], caso.get("cabecalho", CABECALHO_PADRAO)))
+    r = validar(montar(caso["linhas"], caso["total"], caso.get("cabecalho", CABECALHO_PADRAO)),
+                Configuracao(permitir_varios_itens=caso.get("varios_itens", False)))
     obtido = [(o.linha or 0, o.codigo) for o in r.ocorrencias]
     assert obtido == caso["esperado"]
     assert r.resultado_final == caso["resultado"]
@@ -119,3 +120,21 @@ def test_formatacao_brasileira():
     assert formatar_numero_br(Decimal("1234.5")) == "1.234,50"
     assert formatar_numero_br(Decimal("10.125")) == "10,125"
     assert formatar_moeda(Decimal("-1234567.8")) == "-R$ 1.234.567,80"
+
+
+def test_totais_por_unidade_e_por_descricao():
+    linhas = [(101, "Taxa", 450), (" 101", "Fundo", 45), (102, " taxa ", "abc"),
+              (None, "Taxa", 10), (103, None, -5)]
+    r = validar(montar(linhas, 0), Configuracao(permitir_varios_itens=True))
+    assert [(g.nome, g.lancamentos, g.soma) for g in r.totais_por_unidade] == [
+        ("101", 2, Decimal("495")), ("102", 1, Decimal("0")),
+        ("(sem unidade)", 1, Decimal("10")), ("103", 1, Decimal("0"))]
+    assert [(g.nome, g.lancamentos, g.soma) for g in r.totais_por_descricao] == [
+        ("Taxa", 3, Decimal("460")), ("Fundo", 1, Decimal("45")), ("(sem descrição)", 1, Decimal("0"))]
+    assert sum(g.soma for g in r.totais_por_unidade) == r.soma_lancamentos
+    assert sum(g.lancamentos for g in r.totais_por_descricao) == r.linhas_analisadas
+
+
+def test_totais_vazios_com_cabecalho_invalido():
+    r = validar(montar([(101, "Taxa", 1)], 1, cabecalho=("A", "B", "C")))
+    assert r.totais_por_unidade == [] and r.totais_por_descricao == []

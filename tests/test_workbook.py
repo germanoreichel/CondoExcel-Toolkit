@@ -23,7 +23,7 @@ from conftest import criar_planilha
 def test_casos_de_paridade_em_arquivo(tmp_path, caso):
     arquivo = criar_planilha(tmp_path / "caso.xlsx", caso["linhas"], caso["total"],
                              cabecalho=caso.get("cabecalho", CABECALHO_PADRAO))
-    r = validar_arquivo(arquivo)
+    r = validar_arquivo(arquivo, Configuracao(permitir_varios_itens=caso.get("varios_itens", False)))
     assert [(o.linha or 0, o.codigo) for o in r.ocorrencias] == caso["esperado"]
     assert r.resultado_final == caso["resultado"]
     assert r.soma_lancamentos == Decimal(caso["soma"])

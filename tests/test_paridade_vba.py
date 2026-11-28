@@ -27,10 +27,10 @@ def ler(caminho: Path) -> str:
     return caminho.read_bytes().decode("cp1252")
 
 
-def test_existem_os_cinco_modulos():
+def test_existem_os_seis_modulos():
     assert {m.stem for m in MODULOS} == {
         "modCondoExcelConfig", "modCondoExcelUtils", "modCondoExcelRateio",
-        "modCondoExcelRelatorios", "modCondoExcelTestes"}
+        "modCondoExcelRelatorios", "modCondoExcelModelo", "modCondoExcelTestes"}
 
 
 @pytest.mark.parametrize("modulo", MODULOS, ids=lambda m: m.name)
@@ -68,6 +68,10 @@ def test_casos_de_paridade_existem_no_vba():
             re.DOTALL,
         )
         assert padrao.search(testes_vba), f"caso {caso['nome']} ausente ou diferente no VBA"
+        trecho = testes_vba[testes_vba.index(f'ExecutarCaso "{caso["nome"]}"'):]
+        trecho = trecho[: trecho.index("\r\n", trecho.index('", "' + caso["resultado"]))]
+        assert trecho.endswith(", , True") == caso.get("varios_itens", False), \
+            f"modo vários itens divergente no caso {caso['nome']}"
 
 
 def test_configuracoes_iguais():
@@ -80,5 +84,7 @@ def test_configuracoes_iguais():
     assert f"MAX_DIGITOS_INTEIROS As Long = {config.MAX_DIGITOS_INTEIROS}" in vba
     assert f"MAX_DIGITOS_DECIMAIS As Long = {config.MAX_DIGITOS_DECIMAIS}" in vba
     assert f"MAX_CASAS_DECIMAIS As Long = {config.MAX_CASAS_DECIMAIS}" in vba
+    assert (f"PERMITIR_VARIOS_ITENS_POR_UNIDADE As Boolean = {config.PERMITIR_VARIOS_ITENS_PADRAO}"
+            in vba)
     assert "TOLERANCIA_CENTAVOS As Long = 1\r\n" in vba
     assert Decimal("0.01") == config.TOLERANCIA_PADRAO

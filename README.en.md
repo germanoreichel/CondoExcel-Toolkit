@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/germanoreichel/CondoExcel-Toolkit/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.1.0-informational)
+![Version](https://img.shields.io/badge/version-0.2.0-informational)
 
 > 🇧🇷 Versão em português: [README.md](README.md)
 
@@ -34,12 +34,13 @@ Condominium management companies, professional building managers (síndicos),
 administrative and finance staff, accountants, Excel developers, and anyone who
 tracks expenses and allocations in spreadsheets.
 
-## What the validator checks (v0.1.0)
+## What the validator checks (v0.2.0)
 
 | Group | Checks |
 |---|---|
 | Units | empty, duplicated (case-insensitive, ignoring surrounding spaces), partially filled rows; fully empty rows are ignored |
 | Rows | hidden and filtered-out rows **are still checked**; fully empty rows are ignored |
+| Multiple items per unit | optional mode: a unit may have fee, reserve fund, extra charge...; only the same unit **and** description repeated is an error (`LANCAMENTO_DUPLICADO`) |
 | Descriptions | empty or whitespace-only (long descriptions allowed) |
 | Amounts | empty, non-numeric, negative, zero (warning), number stored as text (warning), more than 2 decimal places (warning); Brazilian format `1.234,56`; Decimal arithmetic (no floating-point drift) |
 | Total | sum vs. expected total, difference, configurable tolerance (default R$ 0.01) |
@@ -54,10 +55,17 @@ Every finding has a **code** (e.g. `UNIDADE_DUPLICADA`), the source **row**, the
 The full rule catalog with examples is in
 [docs/en/VALIDATION_RULES.md](docs/en/VALIDATION_RULES.md).
 
+Also included:
+- **subtotals per unit and per description** in the report, to check each payment slip;
+- a **blank template** workbook in the expected layout (Python or macro);
+- **batch validation** of whole folders, and **JSON output** for integrations (Python);
+- **drag-and-drop launchers** for Windows.
+
 Real report produced for the demo spreadsheet:
 
 ![Report summary](docs/img/relatorio_resumo.png)
 ![Report findings](docs/img/relatorio_inconsistencias.png)
+![Subtotals per unit](docs/img/relatorio_total_por_unidade.png)
 
 ## Installation
 
@@ -73,8 +81,8 @@ python -m pip install -r requirements.txt   # installs openpyxl and the condoexc
 
 **VBA:** in Excel, press `Alt+F11`, then **File › Import File...**, and import
 the four modules from `src/vba`: `modCondoExcelConfig`, `modCondoExcelUtils`,
-`modCondoExcelRateio`, and `modCondoExcelRelatorios`. `modCondoExcelTestes` is
-optional. Save the workbook as `.xlsm`.
+`modCondoExcelRateio`, and `modCondoExcelRelatorios`. `modCondoExcelModelo`
+(template) and `modCondoExcelTestes` (tests) are optional. Save the workbook as `.xlsm`.
 
 ## Usage
 
@@ -88,21 +96,26 @@ python -m condoexcel allocation.xlsx --output report.xlsx
 ```
 
 Options: `--aba` (sheet name), `--celula-total` (total cell), `--total 1.234,56`,
-`--tolerancia 0,05`, `--sobrescrever` (overwrite an existing report, never the
-input). Exit codes: `0` approved, `1` review, `2` could not run.
+`--tolerancia 0,05`, `--varios-itens` (multiple items per unit), `--json`
+(also save JSON), `--sobrescrever` (overwrite an existing report, never the
+input), `--criar-modelo new.xlsx` (blank template). You can pass several files
+or a whole folder: `python -m condoexcel C:\Rateios\2026-11`. Exit codes: `0` approved, `1` review, `2` could not run.
 
-**Windows drag and drop:** drop one or more workbooks onto **`Validar_Rateio.bat`**.
+**Windows drag and drop:** drop one or more workbooks onto **`Validar_Rateio.bat`**
+(or **`Validar_Rateio_Varios_Itens.bat`** for multiple items per unit).
 The report is saved next to each workbook.
 
-**VBA:** open the workbook, press `Alt+F8`, and run **`ValidarRateio`**. The
-report opens in a **new workbook**.
+**VBA:** open the workbook, press `Alt+F8`, and run **`ValidarRateio`**
+(one row per unit) or **`ValidarRateioVariosItens`**. The report opens in a
+**new workbook**. `CriarModeloRateio` opens a blank template.
 
 ## Demo spreadsheets
 
 [`examples/`](examples) contains **fictitious** data:
 `Exemplo_Rateio.xlsx` (intentional errors, explained in column G),
-`Exemplo_Rateio_Valido.xlsx` (valid, total R$ 975.00), and the reports the
-tool generated for both.
+`Exemplo_Rateio_Valido.xlsx` (valid, total R$ 975.00),
+`Exemplo_Rateio_Varios_Itens.xlsx` (several items per unit; approved with
+`--varios-itens`), and the reports the tool generated for each.
 
 ## Tests
 
@@ -111,21 +124,22 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-- **Python:** 120 automated tests plus ruff linting, run on GitHub Actions on
-  Windows and Linux with Python 3.10–3.13. On Windows, the `Validar_Rateio.bat` launcher is tested too.
-- **VBA:** `modCondoExcelTestes.bas` runs the same 28 parity cases as Python,
-  plus helper-function and worksheet tests. The manual Excel test script is in
+- **Python:** 139 automated tests plus ruff linting, run on GitHub Actions on
+  Windows and Linux with Python 3.10–3.13. On Windows, the `.bat` launchers are tested too.
+- **VBA:** `modCondoExcelTestes.bas` runs the same 32 parity cases as Python,
+  plus subtotal, helper-function, worksheet, and template tests. The manual Excel test script is in
   [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
 
 ## Known limitations
 
 - **The VBA code has not yet been run in Microsoft Excel.** It was run in
-  LibreOffice's VBA compatibility mode: 79 tests passed and 2 were skipped (features LibreOffice lacks). For
-  both demo spreadsheets, the VBA and Python reports were identical. However,
+  LibreOffice's VBA compatibility mode: 87 tests passed and 2 were skipped
+  (features LibreOffice lacks). For all three demo spreadsheets, the VBA and
+  Python reports were identical in every sheet. However,
   LibreOffice on Linux has no `Decimal` (`CDec`) support, so those runs used
   `Currency` instead. Final validation in Excel for Windows follows
   [tests/TEST_PLAN.md](tests/TEST_PLAN.md). Results are welcome as an issue.
-- One row per unit in v0.1: a repeated unit is an error. Multiple items per unit are planned for v0.2.
+- Each run uses a single mode (one row per unit, or multiple items per unit). There is no per-unit expected amount check yet.
 - Fixed layout: columns A–C, header on row 1. The sheet name and total cell are configurable.
 - Python reads the cached results of formulas. Formulas that were never calculated (files written by other programs) are flagged as `VALOR_INVALIDO`.
 - `.xlsx`/`.xlsm` only. Legacy `.xls` files must be saved as `.xlsx`.
@@ -133,9 +147,9 @@ python -m pytest
 
 ## Roadmap
 
-0.2: PDF reports, per-category totals, multiple items per unit. 0.3: payment
-reconciliation, duplicate entries, due dates. 0.4: bank statement
-reconciliation. 1.0: consolidated, stable toolkit. See
+0.2 (current): multiple items per unit, subtotals, template, batch mode, JSON.
+0.3: PDF reports, expected amount per unit, configurable layout. 0.4: payment
+reconciliation and due dates. 0.5: bank statement reconciliation. 1.0: consolidated, stable toolkit. See
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Contributing

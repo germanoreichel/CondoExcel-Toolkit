@@ -10,6 +10,9 @@ REM  O relatorio e salvo ao lado de cada planilha, com o nome
 REM  <planilha>_relatorio_validacao.xlsx (ou "... (2).xlsx" se ja existir).
 REM  A planilha analisada NUNCA e alterada.
 REM
+REM  Opcoes extras da linha de comando podem ser passadas na variavel de
+REM  ambiente CONDOEXCEL_OPCOES (ex.: --varios-itens --json).
+REM
 REM  Requisito: Python 3.10+ e "py -m pip install -r requirements.txt"
 REM  (veja docs\INSTALACAO.md). Codigo de saida: 0 aprovado, 1 revisar,
 REM  2 erro de execucao.
@@ -52,7 +55,7 @@ set "CODIGO=0"
 :proxima
 if "%~1"=="" goto :fim
 echo.
-%PYTHON% -m condoexcel "%~1"
+%PYTHON% -m condoexcel "%~1" %CONDOEXCEL_OPCOES%
 set "ULTIMO=%ERRORLEVEL%"
 if %ULTIMO% GTR %CODIGO% set "CODIGO=%ULTIMO%"
 shift

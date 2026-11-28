@@ -61,7 +61,7 @@ def main() -> None:
 
     paginas = sorted(tmp.glob("pagina-*.png"))
     DESTINO.mkdir(parents=True, exist_ok=True)
-    nomes = ["relatorio_resumo.png", "relatorio_inconsistencias.png"]
+    nomes = ["relatorio_resumo.png", "relatorio_inconsistencias.png", "relatorio_total_por_unidade.png"]
     for pagina, nome in zip(paginas, nomes, strict=False):
         aparar_bordas(Image.open(pagina).convert("RGB")).save(DESTINO / nome, optimize=True)
         print(f"Gerado: docs/img/{nome}")

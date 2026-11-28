@@ -37,12 +37,30 @@ Public Type ResultadoValidacao
     Tolerancia As Variant           ' Decimal
     Ocorrencias As Variant          ' array base 1 de Array(linha, unidade, codigo, descricao)
     QuantidadeOcorrencias As Long
+    PermitirVariosItens As Boolean  ' modo "vários itens por unidade"
+    ' Subtotais: arrays base 1 de Array(nome, lancamentos, somaValida), na ordem
+    ' da primeira aparição de cada unidade/descrição na planilha.
+    TotaisUnidade As Variant
+    QuantidadeTotaisUnidade As Long
+    TotaisDescricao As Variant
+    QuantidadeTotaisDescricao As Long
 End Type
 
 '===============================================================================
-' MACRO PRINCIPAL - execute com Alt+F8 > ValidarRateio
+' MACROS PRINCIPAIS - execute com Alt+F8
+'   ValidarRateio             modo configurado em PERMITIR_VARIOS_ITENS_POR_UNIDADE
+'                             (padrão: uma linha por unidade)
+'   ValidarRateioVariosItens  vários itens por unidade (taxa, fundo, extras...)
 '===============================================================================
 Public Sub ValidarRateio()
+    ExecutarValidacao PERMITIR_VARIOS_ITENS_POR_UNIDADE
+End Sub
+
+Public Sub ValidarRateioVariosItens()
+    ExecutarValidacao True
+End Sub
+
+Private Sub ExecutarValidacao(ByVal permitirVariosItens As Boolean)
     Dim wb As Workbook
     Dim resultado As ResultadoValidacao
     Dim wbRelatorio As Workbook
@@ -60,7 +78,8 @@ Public Sub ValidarRateio()
     estadoTela = Application.ScreenUpdating
     Application.ScreenUpdating = False
 
-    ValidarPastaDeTrabalho wb, NOME_ABA_RATEIO, CELULA_TOTAL_ESPERADO, ToleranciaPadrao(), resultado
+    ValidarPastaDeTrabalho wb, NOME_ABA_RATEIO, CELULA_TOTAL_ESPERADO, ToleranciaPadrao(), resultado, _
+                           permitirVariosItens
     Set wbRelatorio = GerarRelatorio(resultado, wb.Name)
 
     Application.ScreenUpdating = estadoTela
@@ -68,7 +87,8 @@ Public Sub ValidarRateio()
     mensagem = "Resultado: " & ResultadoFinal(resultado) & vbCrLf & vbCrLf & _
                "Linhas analisadas: " & resultado.LinhasAnalisadas & vbCrLf & _
                "Erros: " & resultado.QuantidadeErros & vbCrLf & _
-               "Avisos: " & resultado.QuantidadeAvisos & vbCrLf & vbCrLf & _
+               "Avisos: " & resultado.QuantidadeAvisos & vbCrLf & _
+               "Vários itens por unidade: " & IIf(resultado.PermitirVariosItens, "Sim", "Não") & vbCrLf & vbCrLf & _
                "O relatório foi aberto em uma nova pasta de trabalho." & vbCrLf & _
                "A planilha original não foi alterada."
     MsgBox mensagem, IIf(Aprovado(resultado), vbInformation, vbExclamation), "CondoExcel Toolkit " & VERSAO_CONDOEXCEL
@@ -111,6 +131,11 @@ Public Sub InicializarResultado(ByRef resultado As ResultadoValidacao, ByVal nom
     resultado.Tolerancia = CDec(tolerancia)
     resultado.Ocorrencias = Empty
     resultado.QuantidadeOcorrencias = 0
+    resultado.PermitirVariosItens = PERMITIR_VARIOS_ITENS_POR_UNIDADE
+    resultado.TotaisUnidade = Empty
+    resultado.QuantidadeTotaisUnidade = 0
+    resultado.TotaisDescricao = Empty
+    resultado.QuantidadeTotaisDescricao = 0
 End Sub
 
 '-------------------------------------------------------------------------------
@@ -159,12 +184,15 @@ End Function
 '-------------------------------------------------------------------------------
 Public Sub ValidarPastaDeTrabalho(ByVal wb As Workbook, ByVal nomeAba As String, _
                                   ByVal celulaTotal As String, ByVal tolerancia As Variant, _
-                                  ByRef resultado As ResultadoValidacao)
+                                  ByRef resultado As ResultadoValidacao, _
+                                  Optional ByVal permitirVariosItens As Variant)
     Dim ws As Worksheet
     Dim abas As String
     Dim item As Worksheet
 
+    If IsMissing(permitirVariosItens) Then permitirVariosItens = PERMITIR_VARIOS_ITENS_POR_UNIDADE
     InicializarResultado resultado, nomeAba, tolerancia
+    resultado.PermitirVariosItens = CBool(permitirVariosItens)
     Set ws = LocalizarAba(wb, nomeAba)
 
     If ws Is Nothing Then
@@ -178,21 +206,24 @@ Public Sub ValidarPastaDeTrabalho(ByVal wb As Workbook, ByVal nomeAba As String,
         Exit Sub
     End If
 
-    ValidarAba ws, celulaTotal, tolerancia, resultado
+    ValidarAba ws, celulaTotal, tolerancia, resultado, permitirVariosItens
 End Sub
 
 '-------------------------------------------------------------------------------
 ' Lê a aba para a memória e executa a validação.
 '-------------------------------------------------------------------------------
 Public Sub ValidarAba(ByVal ws As Worksheet, ByVal celulaTotal As String, _
-                      ByVal tolerancia As Variant, ByRef resultado As ResultadoValidacao)
+                      ByVal tolerancia As Variant, ByRef resultado As ResultadoValidacao, _
+                      Optional ByVal permitirVariosItens As Variant)
     Dim ultimaLinha As Long
     Dim dados As Variant
     Dim temDados As Boolean
     Dim totalBruto As Variant
     Dim primeiraLinhaDados As Long
 
+    If IsMissing(permitirVariosItens) Then permitirVariosItens = PERMITIR_VARIOS_ITENS_POR_UNIDADE
     InicializarResultado resultado, ws.Name, tolerancia
+    resultado.PermitirVariosItens = CBool(permitirVariosItens)
 
     ' Cabeçalho (A1:C1)
     If Not ValidarCabecalho(ws.Cells(LINHA_CABECALHO, COLUNA_UNIDADE).Value, _
@@ -288,6 +319,36 @@ NaoEncontrada:
 End Function
 
 '-------------------------------------------------------------------------------
+' Soma um lançamento ao subtotal do seu grupo (unidade ou descrição).
+' itens(posição) = Array(nome, lancamentos, somaValida). A posição de cada
+' grupo fica em "indices" (Collection), com o prefixo "K" porque a chave pode
+' ser vazia (grupo "sem unidade").
+'-------------------------------------------------------------------------------
+Private Sub AcumularTotal(ByVal indices As Collection, ByRef itens As Variant, ByRef quantidade As Long, _
+                          ByVal chave As String, ByVal nome As String, ByVal valorSomado As Variant)
+    Dim posicao As Long
+    Dim grupo As Variant
+
+    posicao = LinhaJaRegistrada(indices, "K" & chave)
+    If posicao = 0 Then
+        If quantidade = 0 Then
+            ReDim itens(1 To 16)
+        ElseIf quantidade >= UBound(itens) Then
+            ReDim Preserve itens(1 To UBound(itens) * 2)
+        End If
+        quantidade = quantidade + 1
+        itens(quantidade) = Array(nome, CLng(0), CDec(0))
+        indices.Add quantidade, "K" & chave
+        posicao = quantidade
+    End If
+
+    grupo = itens(posicao)
+    grupo(1) = grupo(1) + 1
+    If Not IsEmpty(valorSomado) Then grupo(2) = grupo(2) + valorSomado
+    itens(posicao) = grupo
+End Sub
+
+'-------------------------------------------------------------------------------
 ' NÚCLEO DA VALIDAÇÃO - trabalha somente sobre valores em memória.
 '   dados              array 2D (linhas x 3 colunas: unidade, descrição, valor)
 '   temDados           False quando não há nenhuma linha abaixo do cabeçalho
@@ -300,6 +361,13 @@ Public Sub ValidarDados(ByRef dados As Variant, ByVal temDados As Boolean, ByVal
                         ByVal totalBruto As Variant, ByVal celulaTotal As String, _
                         ByRef resultado As ResultadoValidacao)
     Dim unidades As New Collection
+    Dim lancamentos As New Collection      ' unidade + descrição (modo vários itens)
+    Dim indicesUnidade As New Collection   ' posição de cada unidade em TotaisUnidade
+    Dim indicesDescricao As New Collection ' posição de cada descrição em TotaisDescricao
+    Dim descricaoTexto As String
+    Dim chaveLancamento As String
+    Dim valorSomado As Variant
+    Dim nomeGrupo As String
     Dim i As Long
     Dim linha As Long
     Dim unidade As Variant
@@ -346,10 +414,10 @@ Public Sub ValidarDados(ByRef dados As Variant, ByVal temDados As Boolean, ByVal
             Else
                 chave = NormalizarUnidade(unidade)
                 linhaAnterior = LinhaJaRegistrada(unidades, chave)
-                If linhaAnterior > 0 Then
+                If linhaAnterior > 0 And Not resultado.PermitirVariosItens Then
                     AdicionarOcorrencia resultado, linha, unidadeTexto, "UNIDADE_DUPLICADA", _
                         "A unidade '" & unidadeTexto & "' já aparece na linha " & linhaAnterior & "."
-                Else
+                ElseIf linhaAnterior = 0 Then
                     unidades.Add linha, chave
                 End If
             End If
@@ -365,7 +433,22 @@ Public Sub ValidarDados(ByRef dados As Variant, ByVal temDados As Boolean, ByVal
                 End If
             End If
 
+            '--- Lançamento repetido (somente no modo vários itens) -----------
+            descricaoTexto = TextoDaCelula(descricao)
+            If resultado.PermitirVariosItens And Not CelulaVazia(unidade) And Not CelulaVazia(descricao) Then
+                chaveLancamento = "P" & NormalizarUnidade(unidade) & ChrW(1) & UCase$(descricaoTexto)
+                linhaAnterior = LinhaJaRegistrada(lancamentos, chaveLancamento)
+                If linhaAnterior > 0 Then
+                    AdicionarOcorrencia resultado, linha, unidadeTexto, "LANCAMENTO_DUPLICADO", _
+                        "O lançamento '" & Resumir(descricaoTexto) & "' da unidade '" & unidadeTexto & _
+                        "' já aparece na linha " & linhaAnterior & "."
+                Else
+                    lancamentos.Add linha, chaveLancamento
+                End If
+            End If
+
             '--- Valor -------------------------------------------------------
+            valorSomado = Empty
             ConverterValor valor, tipo, numero, motivo
             Select Case tipo
                 Case "VAZIO"
@@ -397,8 +480,19 @@ Public Sub ValidarDados(ByRef dados As Variant, ByVal temDados As Boolean, ByVal
                                 " casas decimais. Valores monetários normalmente têm até 2 casas (centavos)."
                         End If
                         soma = soma + numero
+                        valorSomado = numero
                     End If
             End Select
+
+            '--- Subtotais por unidade e por descrição ------------------------
+            nomeGrupo = unidadeTexto
+            If Len(nomeGrupo) = 0 Then nomeGrupo = TEXTO_SEM_UNIDADE
+            AcumularTotal indicesUnidade, resultado.TotaisUnidade, resultado.QuantidadeTotaisUnidade, _
+                          NormalizarUnidade(unidade), nomeGrupo, valorSomado
+            nomeGrupo = descricaoTexto
+            If Len(nomeGrupo) = 0 Then nomeGrupo = TEXTO_SEM_DESCRICAO
+            AcumularTotal indicesDescricao, resultado.TotaisDescricao, resultado.QuantidadeTotaisDescricao, _
+                          UCase$(descricaoTexto), nomeGrupo, valorSomado
 ProximaLinha:
         Next i
     End If

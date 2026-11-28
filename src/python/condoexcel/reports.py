@@ -7,6 +7,7 @@ aba RESUMO + aba INCONSISTENCIAS.
 from __future__ import annotations
 
 import datetime as _dt
+import json
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -14,7 +15,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from . import config as cfg
-from .validator import AVISO, ERRO, ResultadoValidacao, formatar_moeda
+from .validator import AVISO, ERRO, ResultadoValidacao, TotalGrupo, formatar_moeda
 
 FORMATO_MOEDA = '"R$" #,##0.00;[Red]-"R$" #,##0.00'
 
@@ -49,6 +50,7 @@ def _linhas_resumo(resultado: ResultadoValidacao, arquivo_origem: str, data_hora
         ("Aba analisada", resultado.nome_aba),
         ("Data/hora da validação", data_hora.strftime("%d/%m/%Y %H:%M:%S")),
         ("Tolerância", resultado.tolerancia),
+        ("Vários itens por unidade", "Sim" if resultado.permitir_varios_itens else "Não"),
         ("Linhas analisadas", resultado.linhas_analisadas),
         ("Quantidade de unidades", resultado.quantidade_unidades),
         ("Quantidade de erros", resultado.quantidade_erros),
@@ -146,8 +148,87 @@ def gerar_relatorio_xlsx(
     wi.print_title_rows = "1:1"
     wi.auto_filter.ref = f"A1:F{max(2, len(resultado.ocorrencias) + 1)}"
 
+    # ---------------- Abas de subtotais ----------------
+    _aba_totais(wb, "TOTAL_POR_UNIDADE", "Unidade", resultado.totais_por_unidade, resultado)
+    _aba_totais(wb, "TOTAL_POR_DESCRICAO", "Descrição", resultado.totais_por_descricao, resultado)
+
     caminho_saida.parent.mkdir(parents=True, exist_ok=True)
     wb.save(caminho_saida)
+    return caminho_saida
+
+
+def _aba_totais(wb, nome: str, titulo_grupo: str, grupos: list[TotalGrupo],
+                resultado: ResultadoValidacao) -> None:
+    """Subtotais para conferência (ex.: valor de cada boleto). Só valores válidos entram na soma."""
+    ws = wb.create_sheet(nome)
+    for col, titulo in enumerate((titulo_grupo, "Lançamentos", "Soma dos valores válidos"), start=1):
+        _estilo_cabecalho(ws.cell(1, col, titulo))
+    linha = 2
+    for grupo in grupos:
+        ws.cell(linha, 1, grupo.nome).number_format = "@"
+        ws.cell(linha, 2, grupo.lancamentos)
+        c = ws.cell(linha, 3, float(grupo.soma))
+        c.number_format = FORMATO_MOEDA
+        for col in (1, 2, 3):
+            ws.cell(linha, col).border = BORDA
+        linha += 1
+    ws.cell(linha, 1, "TOTAL")
+    ws.cell(linha, 2, sum(g.lancamentos for g in grupos))
+    ws.cell(linha, 3, float(resultado.soma_lancamentos)).number_format = FORMATO_MOEDA
+    for col in (1, 2, 3):
+        ws.cell(linha, col).font = Font(bold=True)
+        ws.cell(linha, col).border = BORDA
+        ws.cell(linha, col).fill = PatternFill("solid", fgColor=COR_LINHA_ALTERNADA)
+    ws.cell(linha + 2, 1, "Valores vazios, inválidos ou negativos não entram na soma "
+                          "(veja a aba INCONSISTENCIAS).").font = Font(italic=True, color="595959")
+    ws.column_dimensions["A"].width = 40
+    ws.column_dimensions["B"].width = 14
+    ws.column_dimensions["C"].width = 26
+    ws.freeze_panes = "A2"
+
+
+def resultado_para_dict(resultado: ResultadoValidacao, arquivo_origem: str = "",
+                        data_hora: _dt.datetime | None = None) -> dict:
+    """Resultado em estrutura simples (para JSON). Valores em texto, sem perda de precisão."""
+    def num(valor):
+        return None if valor is None else str(valor)
+
+    def grupos(lista):
+        return [{"nome": g.nome, "lancamentos": g.lancamentos, "soma": num(g.soma)} for g in lista]
+
+    return {
+        "ferramenta": "CondoExcel Toolkit",
+        "versao": cfg.VERSAO,
+        "arquivo": arquivo_origem,
+        "aba": resultado.nome_aba,
+        "data_hora": (data_hora or _dt.datetime.now()).isoformat(timespec="seconds"),
+        "tolerancia": num(resultado.tolerancia),
+        "varios_itens_por_unidade": resultado.permitir_varios_itens,
+        "linhas_analisadas": resultado.linhas_analisadas,
+        "quantidade_unidades": resultado.quantidade_unidades,
+        "quantidade_erros": resultado.quantidade_erros,
+        "quantidade_avisos": resultado.quantidade_avisos,
+        "soma_lancamentos": num(resultado.soma_lancamentos),
+        "total_esperado": num(resultado.total_esperado),
+        "diferenca": num(resultado.diferenca),
+        "resultado_final": resultado.resultado_final,
+        "ocorrencias": [
+            {"linha": o.linha, "unidade": o.unidade, "severidade": o.severidade, "codigo": o.codigo,
+             "tipo": o.tipo, "descricao": o.descricao}
+            for o in resultado.ocorrencias
+        ],
+        "totais_por_unidade": grupos(resultado.totais_por_unidade),
+        "totais_por_descricao": grupos(resultado.totais_por_descricao),
+    }
+
+
+def gerar_relatorio_json(resultado: ResultadoValidacao, caminho_saida: str | Path,
+                         arquivo_origem: str = "") -> Path:
+    caminho_saida = Path(caminho_saida)
+    caminho_saida.parent.mkdir(parents=True, exist_ok=True)
+    caminho_saida.write_text(
+        json.dumps(resultado_para_dict(resultado, arquivo_origem), ensure_ascii=False, indent=2),
+        encoding="utf-8")
     return caminho_saida
 
 
@@ -157,6 +238,7 @@ def texto_resumo(resultado: ResultadoValidacao) -> str:
     diferenca = formatar_moeda(resultado.diferenca) if resultado.diferenca is not None else "não calculada"
     linhas = [
         f"Aba analisada ........: {resultado.nome_aba}",
+        f"Vários itens/unidade .: {'sim' if resultado.permitir_varios_itens else 'não'}",
         f"Linhas analisadas ....: {resultado.linhas_analisadas}",
         f"Unidades .............: {resultado.quantidade_unidades}",
         f"Erros ................: {resultado.quantidade_erros}",

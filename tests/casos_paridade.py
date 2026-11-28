@@ -13,6 +13,7 @@ Formato de cada caso:
     resultado  "APROVADO" ou "REVISAR"
     soma       soma esperada dos lançamentos válidos (texto)
     cabecalho  opcional; padrão ("Unidade", "Descrição", "Valor")
+    varios_itens  opcional; True = modo "vários itens por unidade"
 """
 
 T = "Taxa condominial"
@@ -77,6 +78,19 @@ CASOS = [
          esperado=[(2, "VALOR_INVALIDO")], resultado="REVISAR", soma="0"),
     dict(nome="C28_texto_negativo_br", linhas=[(101, T, "-10,00"), (102, T, 450)], total=450,
          esperado=[(2, "VALOR_COMO_TEXTO"), (2, "VALOR_NEGATIVO")], resultado="REVISAR", soma="450"),
+    # --- Modo "vários itens por unidade" (v0.2) ---
+    dict(nome="C29_varios_itens_aprovado", varios_itens=True,
+         linhas=[(101, T, 450), (101, "Fundo de reserva", 45), (102, T, 450)],
+         total=945, esperado=[], resultado="APROVADO", soma="945"),
+    dict(nome="C30_varios_itens_lancamento_duplicado", varios_itens=True,
+         linhas=[(101, T, 450), (101, "Fundo de reserva", 45), (" 101 ", "taxa condominial ", 450)],
+         total=945, esperado=[(4, "LANCAMENTO_DUPLICADO")], resultado="REVISAR", soma="945"),
+    dict(nome="C31_modo_padrao_mesmos_dados",
+         linhas=[(101, T, 450), (101, "Fundo de reserva", 45), (102, T, 450)],
+         total=945, esperado=[(3, "UNIDADE_DUPLICADA")], resultado="REVISAR", soma="945"),
+    dict(nome="C32_varios_itens_sem_unidade_nao_compara", varios_itens=True,
+         linhas=[(None, T, 450), (None, T, 450)],
+         total=900, esperado=[(2, "UNIDADE_VAZIA"), (3, "UNIDADE_VAZIA")], resultado="REVISAR", soma="900"),
 ]
 
 CABECALHO_PADRAO = ("Unidade", "Descrição", "Valor")

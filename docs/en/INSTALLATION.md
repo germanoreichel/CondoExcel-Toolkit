@@ -20,7 +20,8 @@
    | `modCondoExcelUtils.bas` | yes | helpers (value parsing, formatting) |
    | `modCondoExcelRateio.bas` | yes | validation rules and the `ValidarRateio` macro |
    | `modCondoExcelRelatorios.bas` | yes | report generation |
-   | `modCondoExcelTestes.bas` | no | automated tests (`ExecutarTestesCondoExcel`) |
+   | `modCondoExcelModelo.bas` | no | blank template (`CriarModeloRateio`) |
+   | `modCondoExcelTestes.bas` | no | automated tests (`ExecutarTestesCondoExcel`); needs the template module |
 
 4. Run **Debug › Compile VBAProject**. If nothing happens, the modules compiled successfully.
 5. Save as **Excel Macro-Enabled Workbook (*.xlsm)**, or import the modules into

@@ -32,6 +32,7 @@ REGRAS: dict[str, tuple[str, str]] = {
     "SEM_LANCAMENTOS": ("Planilha sem lançamentos", ERRO),
     "UNIDADE_VAZIA": ("Unidade sem identificação", ERRO),
     "UNIDADE_DUPLICADA": ("Unidade duplicada", ERRO),
+    "LANCAMENTO_DUPLICADO": ("Lançamento duplicado", ERRO),
     "DESCRICAO_VAZIA": ("Descrição vazia", ERRO),
     "VALOR_VAZIO": ("Valor vazio", ERRO),
     "VALOR_INVALIDO": ("Valor não numérico", ERRO),
@@ -84,6 +85,19 @@ class Ocorrencia:
 
 
 @dataclass
+class TotalGrupo:
+    """Subtotal de um grupo (uma unidade ou uma descrição)."""
+
+    nome: str  # texto da primeira ocorrência, como está na planilha (sem espaços nas pontas)
+    lancamentos: int = 0  # linhas analisadas do grupo (inclusive as com valor inválido)
+    soma: Decimal = Decimal("0")  # soma dos valores válidos (mesma regra da soma geral)
+
+
+SEM_UNIDADE = "(sem unidade)"
+SEM_DESCRICAO = "(sem descrição)"
+
+
+@dataclass
 class DadosRateio:
     """Conteúdo bruto lido da planilha (sem nenhuma alteração)."""
 
@@ -103,7 +117,10 @@ class ResultadoValidacao:
     total_esperado: Decimal | None = None
     diferenca: Decimal | None = None
     tolerancia: Decimal = cfg.TOLERANCIA_PADRAO
+    permitir_varios_itens: bool = False
     ocorrencias: list[Ocorrencia] = field(default_factory=list)
+    totais_por_unidade: list[TotalGrupo] = field(default_factory=list)
+    totais_por_descricao: list[TotalGrupo] = field(default_factory=list)
 
     @property
     def quantidade_erros(self) -> int:
@@ -310,10 +327,21 @@ def validar_cabecalho(cabecalho: Sequence[Any]) -> Ocorrencia | None:
     )
 
 
+def _acumular(grupos: dict[str, TotalGrupo], chave: str, nome: str, valor: Decimal | None) -> None:
+    """Soma um lançamento ao seu grupo (a ordem dos grupos é a da 1ª aparição)."""
+    grupo = grupos.get(chave)
+    if grupo is None:
+        grupo = grupos[chave] = TotalGrupo(nome)
+    grupo.lancamentos += 1
+    if valor is not None:
+        grupo.soma += valor
+
+
 def validar(dados: DadosRateio, configuracao: cfg.Configuracao | None = None) -> ResultadoValidacao:
     """Valida os dados de um rateio. Nunca altera ``dados``."""
     configuracao = configuracao or cfg.Configuracao()
-    r = ResultadoValidacao(nome_aba=dados.nome_aba, tolerancia=configuracao.tolerancia)
+    r = ResultadoValidacao(nome_aba=dados.nome_aba, tolerancia=configuracao.tolerancia,
+                           permitir_varios_itens=configuracao.permitir_varios_itens)
 
     problema_cabecalho = validar_cabecalho(dados.cabecalho)
     if problema_cabecalho:
@@ -321,6 +349,9 @@ def validar(dados: DadosRateio, configuracao: cfg.Configuracao | None = None) ->
         return r  # sem cabeçalho correto não é seguro interpretar as colunas
 
     primeira_ocorrencia: dict[str, int] = {}
+    primeiro_lancamento: dict[tuple[str, str], int] = {}  # (unidade, descrição) -> linha
+    grupos_unidade: dict[str, TotalGrupo] = {}
+    grupos_descricao: dict[str, TotalGrupo] = {}
     soma = Decimal("0")
 
     for numero_linha, unidade, descricao, valor in dados.linhas:
@@ -336,12 +367,12 @@ def validar(dados: DadosRateio, configuracao: cfg.Configuracao | None = None) ->
             r.ocorrencias.append(Ocorrencia(numero_linha, "", "UNIDADE_VAZIA", msg))
         else:
             chave = normalizar_unidade(unidade)
-            if chave in primeira_ocorrencia:
+            if chave not in primeira_ocorrencia:
+                primeira_ocorrencia[chave] = numero_linha
+            elif not configuracao.permitir_varios_itens:
                 r.ocorrencias.append(Ocorrencia(
                     numero_linha, unidade_txt, "UNIDADE_DUPLICADA",
                     f"A unidade '{unidade_txt}' já aparece na linha {primeira_ocorrencia[chave]}."))
-            else:
-                primeira_ocorrencia[chave] = numero_linha
 
         # --- Descrição ---
         if celula_vazia(descricao):
@@ -349,7 +380,20 @@ def validar(dados: DadosRateio, configuracao: cfg.Configuracao | None = None) ->
                    else "A descrição não foi informada.")
             r.ocorrencias.append(Ocorrencia(numero_linha, unidade_txt, "DESCRICAO_VAZIA", msg))
 
+        # --- Lançamento repetido (somente no modo "vários itens por unidade") ---
+        descricao_txt = texto_da_celula(descricao)
+        if configuracao.permitir_varios_itens and not celula_vazia(unidade) and not celula_vazia(descricao):
+            par = (normalizar_unidade(unidade), descricao_txt.upper())
+            if par in primeiro_lancamento:
+                r.ocorrencias.append(Ocorrencia(
+                    numero_linha, unidade_txt, "LANCAMENTO_DUPLICADO",
+                    f"O lançamento '{_resumir(descricao_txt)}' da unidade '{unidade_txt}' "
+                    f"já aparece na linha {primeiro_lancamento[par]}."))
+            else:
+                primeiro_lancamento[par] = numero_linha
+
         # --- Valor ---
+        valor_somado: Decimal | None = None
         conv = converter_valor(valor)
         if conv.tipo == "VAZIO":
             r.ocorrencias.append(Ocorrencia(numero_linha, unidade_txt, "VALOR_VAZIO",
@@ -370,20 +414,28 @@ def validar(dados: DadosRateio, configuracao: cfg.Configuracao | None = None) ->
                     numero_linha, unidade_txt, "VALOR_NEGATIVO",
                     f"O valor {formatar_moeda(numero)} é negativo. "
                     "Lançamentos de rateio não podem ser negativos."))
-                continue  # valores negativos não entram na soma
-            if numero == 0:
-                r.ocorrencias.append(Ocorrencia(
-                    numero_linha, unidade_txt, "VALOR_ZERO",
-                    "O valor é igual a zero. Confirme se o lançamento está correto."))
-            casas = casas_decimais(numero)
-            if casas > cfg.MAX_CASAS_DECIMAIS:
-                r.ocorrencias.append(Ocorrencia(
-                    numero_linha, unidade_txt, "VALOR_CASAS_DECIMAIS",
-                    f"O valor {formatar_numero_br(numero)} possui {casas} casas decimais. "
-                    "Valores monetários normalmente têm até 2 casas (centavos)."))
-            soma += numero
+                # valores negativos não entram na soma
+            else:
+                if numero == 0:
+                    r.ocorrencias.append(Ocorrencia(
+                        numero_linha, unidade_txt, "VALOR_ZERO",
+                        "O valor é igual a zero. Confirme se o lançamento está correto."))
+                casas = casas_decimais(numero)
+                if casas > cfg.MAX_CASAS_DECIMAIS:
+                    r.ocorrencias.append(Ocorrencia(
+                        numero_linha, unidade_txt, "VALOR_CASAS_DECIMAIS",
+                        f"O valor {formatar_numero_br(numero)} possui {casas} casas decimais. "
+                        "Valores monetários normalmente têm até 2 casas (centavos)."))
+                soma += numero
+                valor_somado = numero
+
+        # --- Subtotais por unidade e por descrição ---
+        _acumular(grupos_unidade, normalizar_unidade(unidade), unidade_txt or SEM_UNIDADE, valor_somado)
+        _acumular(grupos_descricao, descricao_txt.upper(), descricao_txt or SEM_DESCRICAO, valor_somado)
 
     r.soma_lancamentos = soma
+    r.totais_por_unidade = list(grupos_unidade.values())
+    r.totais_por_descricao = list(grupos_descricao.values())
     r.quantidade_unidades = len(primeira_ocorrencia)
 
     if r.linhas_analisadas == 0:

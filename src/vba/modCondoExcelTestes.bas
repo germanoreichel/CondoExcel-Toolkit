@@ -42,6 +42,7 @@ Public Sub ExecutarTestesCondoExcel()
     Debug.Print String(70, "=")
 
     TestarCasosDeParidade
+    TestarSubtotais
     TestarFuncoesAuxiliares
     TestarComPlanilhaReal
 
@@ -141,7 +142,8 @@ End Function
 
 Private Sub ExecutarCaso(ByVal nome As String, ByVal dados As Variant, ByVal totalBruto As Variant, _
                          ByVal esperado As String, ByVal resultadoEsperado As String, _
-                         ByVal somaEsperada As String, Optional ByVal cabecalho As Variant)
+                         ByVal somaEsperada As String, Optional ByVal cabecalho As Variant, _
+                         Optional ByVal variosItens As Boolean = False)
     Dim resultado As ResultadoValidacao
     Dim obtido As String
     Dim soma As Variant
@@ -149,6 +151,7 @@ Private Sub ExecutarCaso(ByVal nome As String, ByVal dados As Variant, ByVal tot
     If IsMissing(cabecalho) Then cabecalho = Array("Unidade", "Descrição", "Valor")
 
     InicializarResultado resultado, "RATEIO", ToleranciaPadrao()
+    resultado.PermitirVariosItens = variosItens
     If ValidarCabecalho(cabecalho(0), cabecalho(1), cabecalho(2), resultado) Then
         ValidarDados dados, Not IsEmpty(dados), 2, totalBruto, CELULA_TOTAL_ESPERADO, resultado
     End If
@@ -217,6 +220,53 @@ Private Sub TestarCasosDeParidade()
     ExecutarCaso "C27_valor_logico", MontarLinhas(101, T, True), 0, "2:VALOR_INVALIDO", "REVISAR", "0"
     ExecutarCaso "C28_texto_negativo_br", MontarLinhas(101, T, "-10,00", 102, T, 450), _
                  450, "2:VALOR_COMO_TEXTO;2:VALOR_NEGATIVO", "REVISAR", "450"
+
+    ' --- Modo "vários itens por unidade" (v0.2) ---
+    ExecutarCaso "C29_varios_itens_aprovado", _
+                 MontarLinhas(101, T, 450, 101, "Fundo de reserva", 45, 102, T, 450), _
+                 945, "", "APROVADO", "945", , True
+    ExecutarCaso "C30_varios_itens_lancamento_duplicado", _
+                 MontarLinhas(101, T, 450, 101, "Fundo de reserva", 45, " 101 ", "taxa condominial ", 450), _
+                 945, "4:LANCAMENTO_DUPLICADO", "REVISAR", "945", , True
+    ExecutarCaso "C31_modo_padrao_mesmos_dados", _
+                 MontarLinhas(101, T, 450, 101, "Fundo de reserva", 45, 102, T, 450), _
+                 945, "3:UNIDADE_DUPLICADA", "REVISAR", "945"
+    ExecutarCaso "C32_varios_itens_sem_unidade_nao_compara", _
+                 MontarLinhas(Vazio(), T, 450, Vazio(), T, 450), _
+                 900, "2:UNIDADE_VAZIA;3:UNIDADE_VAZIA", "REVISAR", "900", , True
+End Sub
+
+'===============================================================================
+' Subtotais (mesmo caso de test_totais_por_unidade_e_por_descricao)
+'===============================================================================
+Private Function ResumoTotais(ByVal itens As Variant, ByVal quantidade As Long) As String
+    Dim i As Long
+    Dim grupo As Variant
+    Dim texto As String
+    For i = 1 To quantidade
+        grupo = itens(i)
+        If Len(texto) > 0 Then texto = texto & ";"
+        texto = texto & grupo(0) & "|" & grupo(1) & "|" & FormatarNumeroBR(grupo(2), 0, False)
+    Next i
+    ResumoTotais = texto
+End Function
+
+Private Sub TestarSubtotais()
+    Dim resultado As ResultadoValidacao
+
+    Debug.Print "--- Subtotais ---"
+    InicializarResultado resultado, "RATEIO", ToleranciaPadrao()
+    resultado.PermitirVariosItens = True
+    ValidarDados MontarLinhas(101, "Taxa", 450, " 101", "Fundo", 45, 102, " taxa ", "abc", _
+                              Vazio(), "Taxa", 10, 103, Vazio(), -5), True, 2, 0, "E2", resultado
+    Verificar "Subtotais por unidade", _
+        ResumoTotais(resultado.TotaisUnidade, resultado.QuantidadeTotaisUnidade) = _
+        "101|2|495;102|1|0;" & TEXTO_SEM_UNIDADE & "|1|10;103|1|0", _
+        ResumoTotais(resultado.TotaisUnidade, resultado.QuantidadeTotaisUnidade)
+    Verificar "Subtotais por descrição", _
+        ResumoTotais(resultado.TotaisDescricao, resultado.QuantidadeTotaisDescricao) = _
+        "Taxa|3|460;Fundo|1|45;" & TEXTO_SEM_DESCRICAO & "|1|0", _
+        ResumoTotais(resultado.TotaisDescricao, resultado.QuantidadeTotaisDescricao)
 End Sub
 
 '===============================================================================
@@ -394,6 +444,19 @@ Private Sub TestarComPlanilhaReal()
     End If
 
     wb.Close SaveChanges:=False
+
+    ' Modelo em branco: layout reconhecido, mas sem lançamentos nem total
+    Set wb = CriarPastaModeloRateio()
+    ValidarPastaDeTrabalho wb, NOME_ABA_RATEIO, CELULA_TOTAL_ESPERADO, ToleranciaPadrao(), resultado
+    Verificar "Modelo: cabeçalho reconhecido, sem lançamentos", _
+        ResumoOcorrencias(resultado) = "0:SEM_LANCAMENTOS;0:TOTAL_ESPERADO_INVALIDO", ResumoOcorrencias(resultado)
+    Set ws = wb.Worksheets(NOME_ABA_RATEIO)
+    ws.Range("A2:C3").Value = MontarLinhas(101, "Taxa", 450, 102, "Taxa", 450)
+    ws.Range(CELULA_TOTAL_ESPERADO).Value = 900
+    ValidarPastaDeTrabalho wb, NOME_ABA_RATEIO, CELULA_TOTAL_ESPERADO, ToleranciaPadrao(), resultado
+    Verificar "Modelo preenchido é aprovado", ResultadoFinal(resultado) = "APROVADO", ResumoOcorrencias(resultado)
+    wb.Close SaveChanges:=False
+    Set wb = Nothing
     Exit Sub
 
 Falha:

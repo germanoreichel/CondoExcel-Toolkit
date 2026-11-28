@@ -5,6 +5,30 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado / Unreleased]
 
+## [0.2.0] - 2026-11-28
+
+### Adicionado
+- **Modo "vários itens por unidade"**: a mesma unidade pode ter taxa, fundo de
+  reserva, chamada extra etc. Nova regra `LANCAMENTO_DUPLICADO` (ERRO) para a
+  repetição da mesma unidade + descrição. Python: `--varios-itens`; VBA: macro
+  `ValidarRateioVariosItens` ou a constante `PERMITIR_VARIOS_ITENS_POR_UNIDADE`.
+- **Subtotais** por unidade e por descrição no relatório (abas
+  `TOTAL_POR_UNIDADE` e `TOTAL_POR_DESCRICAO`), no Python e no VBA.
+- **Planilha modelo** em branco: `python -m condoexcel --criar-modelo` e a macro
+  `CriarModeloRateio` (novo módulo opcional `modCondoExcelModelo.bas`).
+- **Validação em lote** (Python): vários arquivos e/ou pastas de uma vez, com um
+  resumo final e o pior resultado como código de saída.
+- **Saída em JSON** (Python): `--json`.
+- Atalho `Validar_Rateio_Varios_Itens.bat`. Os atalhos aceitam opções extras em `CONDOEXCEL_OPCOES`.
+- Planilha de demonstração `Exemplo_Rateio_Varios_Itens.xlsx`.
+- 4 novos casos de paridade (32 no total), testes de subtotais e de modelo no
+  VBA, e a comparação Python × VBA agora cobre todas as abas.
+
+### Alterado
+- O relatório tem a linha "Vários itens por unidade" no RESUMO e duas abas novas.
+- `scripts/gerar_exemplos.py` usa o novo módulo `condoexcel.modelo`.
+- O nome do titular na licença passou a ser "Germano Kroth Reichel".
+
 ## [0.1.0] - 2026-11-28
 
 Primeira versão pública (MVP): **CondoExcel Allocation Validator**.
@@ -35,5 +59,6 @@ Primeira versão pública (MVP): **CondoExcel Allocation Validator**.
 - Módulos VBA testados no LibreOffice (modo de compatibilidade VBA), ainda não
   no Microsoft Excel. Veja `tests/TEST_PLAN.md`.
 
-[Não lançado / Unreleased]: https://github.com/germanoreichel/CondoExcel-Toolkit/compare/v0.1.0...HEAD
+[Não lançado / Unreleased]: https://github.com/germanoreichel/CondoExcel-Toolkit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/germanoreichel/CondoExcel-Toolkit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/germanoreichel/CondoExcel-Toolkit/releases/tag/v0.1.0

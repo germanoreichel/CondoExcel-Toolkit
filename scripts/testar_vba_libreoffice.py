@@ -37,7 +37,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 PASTA_VBA = RAIZ / "src" / "vba"
 MODULOS = ["modCondoExcelConfig", "modCondoExcelUtils", "modCondoExcelRateio",
-           "modCondoExcelRelatorios", "modCondoExcelTestes"]
+           "modCondoExcelRelatorios", "modCondoExcelModelo", "modCondoExcelTestes"]
 
 # O LibreOffice para Linux/Mac não implementa CDec (erro 73). Para conseguir
 # exercitar o restante do código, CDec é trocado por CCur (Currency, 4 casas
@@ -64,7 +64,7 @@ Public Sub RodarValidacaoExemplo()
     On Error GoTo Falhou
     Dim origem As String
     origem = ActiveWorkbook.Name
-    ValidarRateio
+    {macro}
     If ActiveWorkbook.Name = origem Then
         LogPrint "[ERRO] o relatorio nao foi criado"
         Exit Sub
@@ -108,6 +108,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--planilha", help="planilha para executar ValidarRateio")
     parser.add_argument("--relatorio", help="onde salvar o relatório gerado pelo VBA (.xlsx)")
+    parser.add_argument("--varios-itens", action="store_true",
+                        help="usa a macro ValidarRateioVariosItens")
     args = parser.parse_args()
     import uno  # noqa: PLC0415 - disponível apenas com o LibreOffice
     from com.sun.star.beans import PropertyValue  # noqa: PLC0415
@@ -152,7 +154,9 @@ def main() -> int:
         bibliotecas.VBACompatibilityMode = True
         padrao = bibliotecas.getByName("Standard")
         padrao.insertByName("modTesteHarness",
-                            "Option VBASupport 1\n" + HARNESS.replace("{log}", str(log)))
+                            "Option VBASupport 1\n" + HARNESS.replace("{log}", str(log))
+                            .replace("{macro}", "ValidarRateioVariosItens" if args.varios_itens
+                                     else "ValidarRateio"))
         # O LibreOffice não reconhece um "Public Type" declarado em outro
         # módulo (erro 91). Por isso os módulos são unidos em um só aqui.
         # No Excel eles continuam sendo importados separadamente.

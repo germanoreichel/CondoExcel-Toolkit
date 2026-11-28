@@ -78,7 +78,7 @@ paridade que existam só de um lado.
   arquivo `.gitattributes` impede o Git de converter as quebras de linha.
 
 ### Testando o VBA
-- No Excel: importe os 5 módulos e execute `ExecutarTestesCondoExcel`. Veja [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
+- No Excel: importe os 6 módulos e execute `ExecutarTestesCondoExcel`. Veja [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
 - Sem Excel (Linux): `python3 scripts/testar_vba_libreoffice.py`. Esse teste é
   um indício útil, mas **não substitui** o Excel. Detalhes no próprio script.
 

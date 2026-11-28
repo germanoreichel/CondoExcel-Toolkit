@@ -19,6 +19,11 @@ and `src/vba/modCondoExcelTestes.bas`).
 | Entries | From row 2, columns A–C | No (v0.1) |
 | Expected total | Cell `E2` | Python `--celula-total` / `--total` · VBA `CELULA_TOTAL_ESPERADO` |
 | Tolerance | R$ 0.01 | Python `--tolerancia` · VBA `TOLERANCIA_CENTAVOS` |
+| Mode | one row per unit | Python `--varios-itens` · VBA macro `ValidarRateioVariosItens` or `PERMITIR_VARIOS_ITENS_POR_UNIDADE` |
+
+**Modes:**
+- **One row per unit** (default): a repeated unit is `UNIDADE_DUPLICADA`.
+- **Multiple items per unit**: a unit may repeat with different descriptions (fee + reserve fund). The same unit **and** description repeated (trimmed, case-insensitive) is `LANCAMENTO_DUPLICADO`.
 
 Headers are compared ignoring accents, surrounding spaces, and case.
 
@@ -37,10 +42,15 @@ Headers are compared ignoring accents, surrounding spaces, and case.
   - Dot-decimal text (`450.00`) is **invalid** because it is ambiguous in Brazil.
   - Dates, booleans, Excel errors, non-numeric text, and uncalculated formulas (Python only) are invalid.
 - **Sum:** Decimal sum of numeric, **non-negative** amounts.
+- **Subtotals** (sheets `TOTAL_POR_UNIDADE` / `TOTAL_POR_DESCRICAO`):
+  - analyzed rows are grouped by normalized unit and by description;
+  - empty values form the groups `(sem unidade)` and `(sem descrição)`;
+  - each group shows its row count and the sum of its valid amounts, so the subtotals always add up to the sum;
+  - groups appear in order of first appearance.
 - **Difference:** `sum − expected total`.
 - **Final result:** `APROVADO` (approved) only if there is no **ERRO**. Otherwise `REVISAR` (review).
 
-Ordering: row findings by row number (unit → description → amount), then
+Ordering: row findings by row number (unit → description → duplicate item → amount), then
 general findings (`SEM_LANCAMENTOS`, `TOTAL_ESPERADO_INVALIDO`, total check).
 `ABA_NAO_ENCONTRADA` and `CABECALHO_INVALIDO` stop the validation.
 
@@ -52,7 +62,8 @@ general findings (`SEM_LANCAMENTOS`, `TOTAL_ESPERADO_INVALIDO`, total check).
 | `CABECALHO_INVALIDO` | Invalid header | ERRO | A1:C1 ≠ Unidade, Descrição, Valor |
 | `SEM_LANCAMENTOS` | No entries | ERRO | Zero analyzed rows |
 | `UNIDADE_VAZIA` | Missing unit | ERRO | Analyzed row with an empty unit |
-| `UNIDADE_DUPLICADA` | Duplicated unit | ERRO | Normalized unit already seen; each repeat points to the first row |
+| `UNIDADE_DUPLICADA` | Duplicated unit | ERRO | One-row-per-unit mode: normalized unit already seen; each repeat points to the first row |
+| `LANCAMENTO_DUPLICADO` | Duplicated item | ERRO | Multiple-items mode: same unit and same description already seen |
 | `DESCRICAO_VAZIA` | Empty description | ERRO | Empty or whitespace-only description |
 | `VALOR_VAZIO` | Empty amount | ERRO | Empty amount cell |
 | `VALOR_INVALIDO` | Non-numeric amount | ERRO | Amount cannot be interpreted as a number |

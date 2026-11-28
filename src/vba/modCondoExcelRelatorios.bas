@@ -39,28 +39,95 @@ Public Function GerarRelatorio(ByRef resultado As ResultadoValidacao, _
     Dim wbRelatorio As Workbook
     Dim wsResumo As Worksheet
     Dim wsInconsistencias As Worksheet
+    Dim wsTotalUnidade As Worksheet
+    Dim wsTotalDescricao As Worksheet
 
     Set wbRelatorio = Workbooks.Add(xlWBATWorksheet)   ' pasta com uma única aba
     Set wsResumo = wbRelatorio.Worksheets(1)
     wsResumo.Name = NOME_ABA_RESUMO
     Set wsInconsistencias = wbRelatorio.Worksheets.Add(After:=wsResumo)
     wsInconsistencias.Name = NOME_ABA_INCONSISTENCIAS
+    Set wsTotalUnidade = wbRelatorio.Worksheets.Add(After:=wsInconsistencias)
+    wsTotalUnidade.Name = NOME_ABA_TOTAL_UNIDADE
+    Set wsTotalDescricao = wbRelatorio.Worksheets.Add(After:=wsTotalUnidade)
+    wsTotalDescricao.Name = NOME_ABA_TOTAL_DESCRICAO
 
     PreencherResumo wsResumo, resultado, arquivoOrigem
     PreencherInconsistencias wsInconsistencias, resultado
+    PreencherTotais wsTotalUnidade, "Unidade", resultado.TotaisUnidade, _
+                    resultado.QuantidadeTotaisUnidade, resultado
+    PreencherTotais wsTotalDescricao, "Descrição", resultado.TotaisDescricao, _
+                    resultado.QuantidadeTotaisDescricao, resultado
 
-    ' Congelar o cabeçalho exige ativar a janela da aba (única ativação usada).
-    wsInconsistencias.Activate
+    ' Congelar o cabeçalho exige ativar a janela de cada aba.
+    CongelarPrimeiraLinha wsInconsistencias
+    CongelarPrimeiraLinha wsTotalUnidade
+    CongelarPrimeiraLinha wsTotalDescricao
+    wsResumo.Activate
+
+    Set GerarRelatorio = wbRelatorio
+End Function
+
+Private Sub CongelarPrimeiraLinha(ByVal ws As Worksheet)
+    ws.Activate
     With ActiveWindow
         .FreezePanes = False
         .SplitColumn = 0
         .SplitRow = 1
         .FreezePanes = True
     End With
-    wsResumo.Activate
+End Sub
 
-    Set GerarRelatorio = wbRelatorio
-End Function
+'-------------------------------------------------------------------------------
+' Abas de subtotais (por unidade ou por descrição), para conferência com os
+' boletos. Somente valores válidos entram na soma, como no total geral.
+'-------------------------------------------------------------------------------
+Private Sub PreencherTotais(ByVal ws As Worksheet, ByVal tituloGrupo As String, ByVal itens As Variant, _
+                            ByVal quantidade As Long, ByRef resultado As ResultadoValidacao)
+    Dim matriz() As Variant
+    Dim grupo As Variant
+    Dim i As Long
+    Dim totalLancamentos As Long
+    Dim linhaTotal As Long
+
+    ws.Range("A1:C1").Value = Array(tituloGrupo, "Lançamentos", "Soma dos valores válidos")
+    AplicarEstiloCabecalho ws.Range("A1:C1")
+
+    If quantidade > 0 Then
+        ReDim matriz(1 To quantidade, 1 To 3)
+        For i = 1 To quantidade
+            grupo = itens(i)
+            matriz(i, 1) = grupo(0)
+            matriz(i, 2) = grupo(1)
+            matriz(i, 3) = CDbl(grupo(2))
+            totalLancamentos = totalLancamentos + grupo(1)
+        Next i
+        ws.Range("A2").Resize(quantidade, 1).NumberFormat = "@"   ' nomes sempre como texto
+        ws.Range("A2").Resize(quantidade, 3).Value = matriz
+        ws.Range("C2").Resize(quantidade, 1).NumberFormat = FORMATO_MOEDA
+        AplicarBordas ws.Range("A2").Resize(quantidade, 3)
+    End If
+
+    linhaTotal = quantidade + 2
+    ws.Cells(linhaTotal, 1).Value = "TOTAL"
+    ws.Cells(linhaTotal, 2).Value = totalLancamentos
+    ws.Cells(linhaTotal, 3).Value = CDbl(resultado.SomaLancamentos)
+    ws.Cells(linhaTotal, 3).NumberFormat = FORMATO_MOEDA
+    With ws.Range(ws.Cells(linhaTotal, 1), ws.Cells(linhaTotal, 3))
+        .Font.Bold = True
+        .Interior.Color = COR_LINHA_ALTERNADA
+    End With
+    AplicarBordas ws.Range(ws.Cells(linhaTotal, 1), ws.Cells(linhaTotal, 3))
+
+    ws.Cells(linhaTotal + 2, 1).Value = "Valores vazios, inválidos ou negativos não entram na soma " & _
+                                       "(veja a aba INCONSISTENCIAS)."
+    ws.Cells(linhaTotal + 2, 1).Font.Italic = True
+    ws.Cells(linhaTotal + 2, 1).Font.Color = COR_TEXTO_SECUNDARIO
+
+    ws.Columns("A").ColumnWidth = 40
+    ws.Columns("B").ColumnWidth = 14
+    ws.Columns("C").ColumnWidth = 26
+End Sub
 
 '-------------------------------------------------------------------------------
 ' Estilo dos cabeçalhos das tabelas.
@@ -94,7 +161,7 @@ End Sub
 Private Sub PreencherResumo(ByVal ws As Worksheet, ByRef resultado As ResultadoValidacao, _
                             ByVal arquivoOrigem As String)
     Dim itens As Variant
-    Dim valores(1 To 12) As Variant
+    Dim valores(1 To 13) As Variant
     Dim i As Long
     Dim linhaFinal As Long
     Dim celulaResultado As Range
@@ -113,7 +180,7 @@ Private Sub PreencherResumo(ByVal ws As Worksheet, ByRef resultado As ResultadoV
     AplicarEstiloCabecalho ws.Range("A4:B4")
 
     itens = Array("Arquivo analisado", "Aba analisada", "Data/hora da validação", "Tolerância", _
-                  "Linhas analisadas", "Quantidade de unidades", "Quantidade de erros", _
+                  "Vários itens por unidade", "Linhas analisadas", "Quantidade de unidades", "Quantidade de erros", _
                   "Quantidade de avisos", "Soma dos lançamentos", "Total esperado", _
                   "Diferença (soma - total esperado)", "Resultado final")
 
@@ -121,24 +188,25 @@ Private Sub PreencherResumo(ByVal ws As Worksheet, ByRef resultado As ResultadoV
     valores(2) = resultado.NomeAba
     valores(3) = Format$(Now, "dd\/mm\/yyyy hh\:mm\:ss")
     valores(4) = resultado.Tolerancia
-    valores(5) = resultado.LinhasAnalisadas
-    valores(6) = resultado.QuantidadeUnidades
-    valores(7) = resultado.QuantidadeErros
-    valores(8) = resultado.QuantidadeAvisos
-    valores(9) = resultado.SomaLancamentos
+    If resultado.PermitirVariosItens Then valores(5) = "Sim" Else valores(5) = "Não"
+    valores(6) = resultado.LinhasAnalisadas
+    valores(7) = resultado.QuantidadeUnidades
+    valores(8) = resultado.QuantidadeErros
+    valores(9) = resultado.QuantidadeAvisos
+    valores(10) = resultado.SomaLancamentos
     If IsEmpty(resultado.TotalEsperado) Then
-        valores(10) = "Inválido / não informado"
+        valores(11) = "Inválido / não informado"
     Else
-        valores(10) = resultado.TotalEsperado
+        valores(11) = resultado.TotalEsperado
     End If
     If IsEmpty(resultado.Diferenca) Then
-        valores(11) = "Não calculada"
+        valores(12) = "Não calculada"
     Else
-        valores(11) = resultado.Diferenca
+        valores(12) = resultado.Diferenca
     End If
-    valores(12) = ResultadoFinal(resultado)
+    valores(13) = ResultadoFinal(resultado)
 
-    For i = 1 To 12
+    For i = 1 To 13
         With ws.Cells(4 + i, 1)
             .Value = itens(i - 1)
             .Font.Bold = True
@@ -152,24 +220,24 @@ Private Sub PreencherResumo(ByVal ws As Worksheet, ByRef resultado As ResultadoV
                 .Value = CDbl(valores(i))    ' o Excel armazena números como Double
                 .HorizontalAlignment = xlRight
                 Select Case i
-                    Case 4, 9, 10, 11
+                    Case 4, 10, 11, 12
                         .NumberFormat = FORMATO_MOEDA
                 End Select
             End If
         End With
     Next i
-    AplicarBordas ws.Range("A5:B16")
+    AplicarBordas ws.Range("A5:B17")
 
     If resultado.QuantidadeErros > 0 Then
-        ws.Range("B11").Font.Bold = True
-        ws.Range("B11").Font.Color = COR_REVISAR_TEXTO
+        ws.Range("B12").Font.Bold = True
+        ws.Range("B12").Font.Color = COR_REVISAR_TEXTO
     End If
     If resultado.QuantidadeAvisos > 0 Then
-        ws.Range("B12").Font.Bold = True
-        ws.Range("B12").Font.Color = COR_AVISO_TEXTO
+        ws.Range("B13").Font.Bold = True
+        ws.Range("B13").Font.Color = COR_AVISO_TEXTO
     End If
 
-    Set celulaResultado = ws.Range("B16")
+    Set celulaResultado = ws.Range("B17")
     With celulaResultado
         .Font.Bold = True
         .Font.Size = 12
@@ -183,7 +251,7 @@ Private Sub PreencherResumo(ByVal ws As Worksheet, ByRef resultado As ResultadoV
         End If
     End With
 
-    linhaFinal = 18
+    linhaFinal = 19
     ws.Cells(linhaFinal, 1).Value = "ERRO impede a aprovação. AVISO indica um ponto a conferir, " & _
                                    "mas não reprova a planilha."
     ws.Cells(linhaFinal, 1).Font.Italic = True

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
-VERSAO = "0.1.0"
+VERSAO = "0.2.0"
 
 # Layout padrão da planilha de rateio
 NOME_ABA_PADRAO = "RATEIO"
@@ -20,6 +20,9 @@ COLUNA_DESCRICAO = 2  # B
 COLUNA_VALOR = 3  # C
 CABECALHOS_ESPERADOS = ("UNIDADE", "DESCRICAO", "VALOR")  # comparados sem acento/caixa
 CELULA_TOTAL_ESPERADO_PADRAO = "E2"
+
+# Modo padrão: uma linha por unidade
+PERMITIR_VARIOS_ITENS_PADRAO = False
 
 # Tolerância padrão para a conferência do total (R$ 0,01)
 TOLERANCIA_PADRAO = Decimal("0.01")
@@ -45,3 +48,7 @@ class Configuracao:
     celula_total: str = CELULA_TOTAL_ESPERADO_PADRAO
     tolerancia: Decimal = TOLERANCIA_PADRAO
     total_informado: Decimal | None = None  # se informado, substitui a célula
+    # False: uma linha por unidade (unidade repetida = erro).
+    # True: vários itens por unidade (taxa, fundo de reserva...); só a repetição
+    #       da mesma unidade + descrição é erro (LANCAMENTO_DUPLICADO).
+    permitir_varios_itens: bool = PERMITIR_VARIOS_ITENS_PADRAO

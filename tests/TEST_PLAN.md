@@ -1,13 +1,13 @@
 # Plano de testes / Test plan
 
-## 1. Situação atual (v0.1.0)
+## 1. Situação atual (v0.2.0)
 
 | Implementação | Como foi testada | Resultado |
 |---|---|---|
-| Python | `python -m pytest` (120 testes) e `ruff check .`, em Linux com Python 3.13 | 120 aprovados; lint sem achados |
-| Python (CI) | GitHub Actions: Windows e Ubuntu, Python 3.10–3.13, mais o atalho `Validar_Rateio.bat` no Windows | executa a cada push/PR; aprovado em 2026-11-28 (9 jobs: lint + Python 3.10–3.13 em Windows e Ubuntu, incluindo o atalho no Windows) |
-| VBA | `ExecutarTestesCondoExcel` no **LibreOffice 24.2** (modo VBA), via `scripts/testar_vba_libreoffice.py` | 79 aprovados, 0 falhas, 2 ignorados* |
-| VBA × Python | Relatórios das duas planilhas de exemplo comparados célula a célula (`scripts/comparar_relatorios.py`) | idênticos (exceto data/hora) |
+| Python | `python -m pytest` (139 testes) e `ruff check .`, em Linux com Python 3.13 | 139 aprovados; lint sem achados |
+| Python (CI) | GitHub Actions: 9 jobs (lint + Python 3.10–3.13 em Windows e Ubuntu), incluindo os atalhos `.bat` no Windows, modelo e JSON | executa a cada push/PR; resultado em [Actions](https://github.com/germanoreichel/CondoExcel-Toolkit/actions) |
+| VBA | `ExecutarTestesCondoExcel` no **LibreOffice 24.2** (modo VBA), via `scripts/testar_vba_libreoffice.py` | 87 aprovados, 0 falhas, 2 ignorados* |
+| VBA × Python | Relatórios das três planilhas de exemplo (inclusive no modo de vários itens), comparados célula a célula em todas as abas (`scripts/comparar_relatorios.py`) | idênticos (exceto data/hora) |
 | VBA no **Microsoft Excel** | **ainda não executado** | **pendente: seção 3** |
 
 \* No LibreOffice: (a) `CDec` não existe no Linux e foi trocado por `CCur`
@@ -36,6 +36,11 @@ teste no Excel continua necessário.
 | 13 | Cabeçalhos incorretos | C25, C26 | C25, C26 |
 | 14 | Planilha sem lançamentos | C14 | C14, "Planilha: sem lançamentos" |
 | 15 | Linhas totalmente vazias | C15, `test_formatacao_e_linhas_extras_nao_viram_lancamentos` | C15 |
+| + | Vários itens por unidade | C29, C30, C32, `test_varios_itens_pela_linha_de_comando` | C29, C30, C32 |
+| + | Mesmos dados no modo padrão | C31 | C31 |
+| + | Subtotais por unidade/descrição | `test_totais_por_unidade_e_por_descricao` | "Subtotais por unidade / por descrição" |
+| + | Planilha modelo | `test_criar_modelo`, `test_modelo_preenchido_e_aprovado` | "Modelo: ..." |
+| + | Lote, JSON, pior código de saída | `test_pasta_inteira_...`, `test_json`, `test_pior_resultado_...` | n/a (somente Python) |
 | + | Linhas ocultas e filtradas | `test_linhas_ocultas_e_filtradas_sao_validadas` | "Planilha: linhas escondidas por filtro / ocultas manualmente" |
 
 Os casos `Cnn` estão em [`casos_paridade.py`](casos_paridade.py) e são executados
@@ -59,7 +64,7 @@ de bug" ou "Resultado de teste do VBA") e em `docs/OPEN_SOURCE_IMPACT.md`.
 
 ### T1: Importação e compilação
 1. Abra `examples/Exemplo_Rateio.xlsx`.
-2. `Alt+F11` › Arquivo › Importar arquivo: importe os 5 arquivos de `src/vba`.
+2. `Alt+F11` › Arquivo › Importar arquivo: importe os 6 arquivos de `src/vba`.
 3. Depurar › Compilar VBAProject.
 
 **Esperado:** nenhum erro de compilação; acentos legíveis nos comentários (ex.: "Módulo", "não").
@@ -68,7 +73,7 @@ de bug" ou "Resultado de teste do VBA") e em `docs/OPEN_SOURCE_IMPACT.md`.
 1. `Ctrl+G` para abrir a Janela Imediata.
 2. `Alt+F8` › `ExecutarTestesCondoExcel` › Executar.
 
-**Esperado:** mensagem "Todos os 81 testes foram aprovados." e, na Janela
+**Esperado:** mensagem "Todos os 89 testes foram aprovados." e, na Janela
 Imediata, `Falhas: 0 | Ignorados: 0`. Se houver falhas, copie todo o
 conteúdo da Janela Imediata para a issue.
 
@@ -77,7 +82,7 @@ conteúdo da Janela Imediata para a issue.
 
 **Esperado:**
 - a mensagem mostra **REVISAR**, 14 linhas, **8 erros** e **3 avisos**;
-- abre uma nova pasta com as abas RESUMO e INCONSISTENCIAS;
+- abre uma nova pasta com as abas RESUMO, INCONSISTENCIAS, TOTAL_POR_UNIDADE e TOTAL_POR_DESCRICAO;
 - **INCONSISTENCIAS** tem 11 linhas, nesta ordem: 5 `UNIDADE_DUPLICADA`,
   6 `UNIDADE_VAZIA`, 7 `DESCRICAO_VAZIA`, 8 `DESCRICAO_VAZIA`, 9 `VALOR_INVALIDO`,
   10 `VALOR_NEGATIVO`, 11 `VALOR_VAZIO`, 13 `VALOR_ZERO`, 14 `VALOR_COMO_TEXTO`,
@@ -94,7 +99,7 @@ conteúdo da Janela Imediata para a issue.
    python scripts/comparar_relatorios.py examples/Relatorio_Exemplo_Rateio.xlsx relatorio_vba.xlsx
    ```
 
-**Esperado:** `Relatórios equivalentes: 11 itens de resumo e 11 inconsistências comparados.`
+**Esperado:** `Relatórios equivalentes: 4 abas, 173 células comparadas.`
 
 ### T5: Planilha válida
 1. Abra `examples/Exemplo_Rateio_Valido.xlsx` e execute `ValidarRateio`.
@@ -115,7 +120,24 @@ conteúdo da Janela Imediata para a issue.
 3. Filtre a coluna B por "Taxa condominial" (Dados › Filtro) e execute: **esperado** o mesmo resultado de T3 (8 erros, 3 avisos), com o filtro ainda aplicado depois da validação.
 4. Apague todos os lançamentos (A2:C20) e execute: **esperado** `SEM_LANCAMENTOS`.
 
-### T8 (opcional): Excel para Mac
+### T8: Vários itens por unidade
+1. Abra `examples/Exemplo_Rateio_Varios_Itens.xlsx` e execute `ValidarRateioVariosItens`.
+2. Execute também `ValidarRateio` na mesma planilha.
+
+**Esperado:** (1) **APROVADO**, 9 linhas, 4 unidades, aba TOTAL_POR_UNIDADE
+com 101 = R$ 495,00, 102 = R$ 495,00, 103 = R$ 862,50, 104 = R$ 495,00 e TOTAL
+R$ 2.347,50. (2) **REVISAR** com `UNIDADE_DUPLICADA` nas linhas 3, 5, 7, 8 e 10.
+Para conferir com o Python, salve o relatório de (1) e compare com
+`examples/Relatorio_Exemplo_Rateio_Varios_Itens.xlsx` (como em T4).
+
+### T9: Planilha modelo
+1. Execute `CriarModeloRateio`.
+
+**Esperado:** nova pasta com as abas RATEIO e INSTRUCOES, cabeçalho em A1:C1 e
+"Total esperado" em E1:E2. Preencha duas linhas e o total, e execute
+`ValidarRateio`: o resultado deve ser APROVADO.
+
+### T10 (opcional): Excel para Mac
 Repita T1–T3 e registre o resultado. O código não usa bibliotecas exclusivas
 do Windows, mas nunca foi testado no Mac.
 

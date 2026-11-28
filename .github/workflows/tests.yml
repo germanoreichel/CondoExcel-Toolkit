@@ -54,6 +54,9 @@ jobs:
           codigo=$?
           set -e
           test "$codigo" -eq 1 || { echo "Esperado código 1 (REVISAR), obtido $codigo"; exit 1; }
+          python -m condoexcel examples/Exemplo_Rateio_Varios_Itens.xlsx --varios-itens --json -o "$RUNNER_TEMP/varios.xlsx"
+          test -f "$RUNNER_TEMP/varios.json"
+          python -m condoexcel --criar-modelo "$RUNNER_TEMP/modelo.xlsx"
 
       - name: Atalho Validar_Rateio.bat (Windows)
         if: runner.os == 'Windows'
@@ -69,5 +72,8 @@ jobs:
           call Validar_Rateio.bat "%RUNNER_TEMP%\valido.xlsx" "%RUNNER_TEMP%\erros.xlsx"
           if not errorlevel 1 exit /b 1
           if not exist "%RUNNER_TEMP%\valido_relatorio_validacao (2).xlsx" exit /b 1
+          copy examples\Exemplo_Rateio_Varios_Itens.xlsx "%RUNNER_TEMP%\varios.xlsx"
+          call Validar_Rateio_Varios_Itens.bat "%RUNNER_TEMP%\varios.xlsx"
+          if errorlevel 1 exit /b 1
           echo Atalho OK
           exit /b 0

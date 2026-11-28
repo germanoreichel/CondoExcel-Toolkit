@@ -28,6 +28,19 @@ paridade existir em um lado e não no outro.
 | Lançamentos | A partir da linha 2, colunas A a C | Não (MVP 0.1) |
 | Total esperado | Célula `E2` | Python: `--celula-total` ou `--total` · VBA: `CELULA_TOTAL_ESPERADO` |
 | Tolerância | R$ 0,01 | Python: `--tolerancia` · VBA: `TOLERANCIA_CENTAVOS` |
+| Modo | uma linha por unidade | Python: `--varios-itens` · VBA: macro `ValidarRateioVariosItens` ou `PERMITIR_VARIOS_ITENS_POR_UNIDADE` |
+
+### Modos de validação das unidades
+
+| Modo | Unidade repetida | Mesma unidade **e** mesma descrição repetidas |
+|---|---|---|
+| **Uma linha por unidade** (padrão) | `UNIDADE_DUPLICADA` (ERRO) | `UNIDADE_DUPLICADA` (ERRO) |
+| **Vários itens por unidade** | permitido (ex.: taxa + fundo de reserva) | `LANCAMENTO_DUPLICADO` (ERRO) |
+
+No modo de vários itens, a descrição é comparada sem espaços nas pontas e sem
+diferenciar maiúsculas/minúsculas (`Taxa condominial` = ` taxa condominial `).
+Linhas sem unidade ou sem descrição não entram nessa comparação, porque já
+recebem `UNIDADE_VAZIA` ou `DESCRICAO_VAZIA`.
 
 O cabeçalho é comparado **sem acentos, sem espaços nas pontas e sem diferenciar
 maiúsculas/minúsculas**: `DESCRICAO`, `descrição` e ` Descrição ` são aceitos.
@@ -72,13 +85,21 @@ duplicada). Valores vazios, inválidos ou negativos ficam de fora da soma.
 
 **Diferença:** `Diferença = Soma dos lançamentos − Total esperado`.
 
+**Subtotais (abas TOTAL_POR_UNIDADE e TOTAL_POR_DESCRICAO):** cada linha
+analisada é agrupada pela unidade e pela descrição normalizadas, com o texto
+da primeira aparição como nome. Unidade ou descrição vazias formam os grupos
+`(sem unidade)` e `(sem descrição)`. Cada grupo mostra quantos lançamentos tem
+(inclusive os com valor inválido) e a soma dos valores válidos, pela mesma regra
+da soma geral. Assim, a soma dos subtotais é sempre igual à soma dos lançamentos.
+Os grupos aparecem na ordem em que surgem na planilha.
+
 **Resultado final:** `APROVADO` somente se não houver nenhuma ocorrência de
 severidade **ERRO**. Avisos não reprovam a planilha.
 
 ## 3. Ordem das ocorrências no relatório
 
 1. Ocorrências por linha, em ordem crescente de linha. Dentro de uma mesma
-   linha, a ordem é: unidade → descrição → valor.
+   linha, a ordem é: unidade → descrição → lançamento duplicado → valor.
 2. Ocorrências gerais (linha exibida como `-`), na ordem: `SEM_LANCAMENTOS`,
    `TOTAL_ESPERADO_INVALIDO`, `DIVERGENCIA_TOTAL` / `DIFERENCA_DENTRO_TOLERANCIA`.
 
@@ -94,6 +115,7 @@ analisado, porque não é seguro interpretar as colunas.
 | `SEM_LANCAMENTOS` | Planilha sem lançamentos | ERRO |
 | `UNIDADE_VAZIA` | Unidade sem identificação | ERRO |
 | `UNIDADE_DUPLICADA` | Unidade duplicada | ERRO |
+| `LANCAMENTO_DUPLICADO` | Lançamento duplicado | ERRO |
 | `DESCRICAO_VAZIA` | Descrição vazia | ERRO |
 | `VALOR_VAZIO` | Valor vazio | ERRO |
 | `VALOR_INVALIDO` | Valor não numérico | ERRO |
@@ -143,9 +165,17 @@ analisado, porque não é seguro interpretar as colunas.
 - **Severidade:** ERRO
 - **Descrição:** a mesma unidade aparece em mais de uma linha.
 - **Condição:** a unidade normalizada já apareceu em uma linha anterior. A **primeira** ocorrência não é marcada; cada repetição seguinte gera uma ocorrência que aponta a linha original.
-- **Observação:** no MVP 0.1, cada unidade deve ter **uma linha** no rateio. Rateios com vários itens por unidade estão previstos no roteiro (versão 0.2).
+- **Observação:** regra do modo padrão, **uma linha por unidade**. No modo de vários itens por unidade ela não se aplica; veja `LANCAMENTO_DUPLICADO`.
 - **Entrada:** linha 2 = `101 | Taxa condominial | 450,00`; linha 4 = `101 | Fundo de reserva | 50,00`
 - **Saída:** `4 | 101 | ERRO | UNIDADE_DUPLICADA | A unidade '101' já aparece na linha 2.`
+
+### `LANCAMENTO_DUPLICADO` — Lançamento duplicado
+- **Severidade:** ERRO
+- **Modo:** somente **vários itens por unidade**.
+- **Descrição:** o mesmo item (mesma unidade e mesma descrição) foi lançado mais de uma vez, o que provavelmente cobraria o morador em dobro.
+- **Condição:** o par (unidade normalizada, descrição sem espaços nas pontas e em maiúsculas) já apareceu em uma linha anterior. A primeira ocorrência não é marcada.
+- **Entrada:** linha 2 = `101 | Taxa condominial | 450,00`; linha 3 = `101 | Fundo de reserva | 45,00`; linha 4 = ` 101 | taxa condominial  | 450,00`
+- **Saída:** `4 | 101 | ERRO | LANCAMENTO_DUPLICADO | O lançamento 'taxa condominial' da unidade '101' já aparece na linha 2.` A linha 3 é válida.
 
 ### `DESCRICAO_VAZIA` — Descrição vazia
 - **Severidade:** ERRO

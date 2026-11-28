@@ -60,7 +60,7 @@ are in Portuguese. Every new behavior needs a test.
 - `.bas` files are **Windows-1252 (ANSI) with CRLF line endings**, the format the VBA editor imports and exports. `.gitattributes` keeps Git from converting them.
 
 **Testing VBA:**
-- In Excel, import the 5 modules and run `ExecutarTestesCondoExcel`.
+- In Excel, import the 6 modules and run `ExecutarTestesCondoExcel`.
 - Without Excel, run `python3 scripts/testar_vba_libreoffice.py`. This is a useful signal, not a replacement for Excel.
 
 ## Pull requests
