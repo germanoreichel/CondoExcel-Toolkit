@@ -1,0 +1,15 @@
+# Padrão: texto com normalização de fim de linha
+* text=auto
+
+# Módulos VBA: Windows-1252 (ANSI) + CRLF, exatamente como o Editor do VBA
+# importa/exporta. "-text" impede o Git de converter as quebras de linha.
+*.bas -text diff linguist-language=VBA
+*.cls -text diff linguist-language=VBA
+*.frm -text diff linguist-language=VBA
+
+# Arquivos binários
+*.xlsx binary
+*.xlsm binary
+*.xls binary
+*.png binary
+*.pdf binary

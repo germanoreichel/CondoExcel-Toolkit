@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Relatórios gerados localmente (os exemplos versionados ficam em examples/)
+*_relatorio_validacao.xlsx
+
+# Arquivos temporários do Excel / LibreOffice
+~$*
+.~lock.*#
+*.tmp
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Segurança: nunca versionar dados reais ou credenciais
+.env
+*.pem
+*.key
+dados_reais/

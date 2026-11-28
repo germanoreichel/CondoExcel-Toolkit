@@ -1,0 +1,132 @@
+# Arquitetura
+
+> English: [en/ARCHITECTURE.md](en/ARCHITECTURE.md)
+
+Este documento explica como o projeto está organizado e **por que** algumas
+decisões foram tomadas. Ele foi escrito para quem vai manter ou contribuir com o
+código, inclusive quem conhece bem Excel/VBA e pouco Python.
+
+## Visão geral
+
+```text
+                 ┌──────────────────────────────┐
+                 │ docs/REGRAS_DE_VALIDACAO.md  │  ← referência única das regras
+                 └──────────────┬───────────────┘
+              ┌─────────────────┴─────────────────┐
+              ▼                                   ▼
+   Python (src/python/condoexcel)        VBA (src/vba)
+   ───────────────────────────────       ─────────────────────────────
+   cli.py        linha de comando        modCondoExcelRateio   macro ValidarRateio
+   workbook.py   lê o .xlsx (openpyxl)     + leitura da aba para array
+   validator.py  REGRAS (puro)           modCondoExcelRateio   ValidarDados (regras)
+   reports.py    gera o relatório        modCondoExcelRelatorios  relatório
+   config.py     configurações           modCondoExcelConfig   configurações
+                                         modCondoExcelUtils    conversões/formatação
+              │                                   │
+              └──────────────┬────────────────────┘
+                             ▼
+              tests/casos_paridade.py  ⇄  modCondoExcelTestes.bas
+              (28 casos idênticos, conferidos por tests/test_paridade_vba.py)
+```
+
+## Princípio 1: regras separadas da interface
+
+Nos dois lados, o "cérebro" (as regras) não sabe de onde os dados vieram nem
+como serão exibidos:
+
+- **Python:** `validator.validar()` recebe os valores brutos das células
+  (`DadosRateio`) e devolve um `ResultadoValidacao`. Ele não abre arquivos nem
+  imprime nada. Por isso pode ser testado com listas simples e reaproveitado por
+  uma futura interface gráfica ou web.
+- **VBA:** `ValidarDados` recebe um **array** em memória. A leitura da planilha
+  (`ValidarAba`) e o relatório (`modCondoExcelRelatorios`) ficam separados. É
+  isso que permite ao módulo de testes validar dezenas de casos sem criar planilhas.
+
+## Princípio 2: integridade dos dados
+
+| Regra | Como é garantida |
+|---|---|
+| Nunca modificar a planilha original | Python abre o arquivo só para leitura e nunca chama `save` nele. O VBA lê a aba para um array e não escreve em nenhuma célula. |
+| Relatório separado | Python grava um **novo arquivo** e recusa salvar sobre a entrada. O VBA cria uma **nova pasta de trabalho**. |
+| Nunca aprovar com erro | `aprovado` é calculado como "quantidade de ERROS = 0", sem exceções nem opções para ignorar erros. |
+| Avisos diferentes de erros | A severidade vem de um catálogo fixo (`REGRAS` / `SeveridadeDaRegra`). |
+
+Há testes automatizados que conferem o *hash* do arquivo antes e depois da
+validação (Python) e o conteúdo das células antes e depois (VBA).
+
+## Princípio 3: dinheiro sem erros de arredondamento
+
+O tipo `float`/`Double` não representa centavos com exatidão: `0,1 + 0,2`
+resulta em `0,30000000000000004`. Por isso:
+
+- **Python** usa `decimal.Decimal`. Números lidos do Excel (que chegam como
+  `float`) são convertidos com **15 dígitos significativos**, a mesma precisão
+  que o Excel exibe.
+- **VBA** usa o subtipo `Decimal` (`CDec`), cuja conversão a partir de `Double`
+  também usa 15 dígitos significativos.
+
+Assim, os dois lados chegam ao mesmo número, e as somas são exatas.
+
+## Princípio 4: independência da configuração regional
+
+Um mesmo texto, como `"1.234,56"`, pode ser interpretado de forma diferente
+conforme a configuração regional do Windows (`CDbl`, `Val` e `Format` dependem
+dela). Para que o resultado seja igual em qualquer computador:
+
+- textos numéricos são analisados **caractere a caractere** (`ConverterTextoBR`
+  / `converter_texto_br`), com as mesmas regras nos dois lados;
+- a formatação de moeda nas mensagens (`FormatarNumeroBR`) é montada
+  manualmente, sem `Format()`;
+- a tolerância é calculada como `CDec(1) / CDec(100)`, sem o literal `0,01`.
+
+## Princípio 5: sem dependências desnecessárias
+
+- **Python:** somente `openpyxl`. `pytest` é usado apenas no desenvolvimento.
+- **VBA:** nenhuma referência externa. Em vez de `Scripting.Dictionary`
+  (exclusivo do Windows), a detecção de unidades duplicadas usa `Collection`
+  com chave, que é nativa e existe também no Excel para Mac. Em vez de
+  `VBScript.RegExp`, há uma análise manual dos textos.
+
+## Decisões técnicas registradas
+
+| Decisão | Motivo |
+|---|---|
+| Unidade duplicada = ERRO | O MVP assume uma linha por unidade, como no exemplo do escopo. Vários itens por unidade ficam para a versão 0.2. |
+| Valor zero = AVISO | O escopo pede para permitir zero; o aviso apenas pede conferência. |
+| Número como texto é aceito (AVISO) | O valor é legível no padrão brasileiro, mas `SOMA` o ignoraria, então vale alertar. |
+| `450.00` (ponto decimal) é inválido | É ambíguo no padrão brasileiro, onde o ponto separa milhares. Rejeitar é mais seguro que adivinhar. |
+| Valores negativos ficam fora da soma | São erros. Somá-los mascararia a divergência do total. |
+| Aba/cabeçalho inválidos interrompem a validação | Sem colunas confiáveis, qualquer outra verificação seria enganosa. |
+| Relatório VBA em nova pasta de trabalho | Preserva o arquivo original, conforme as regras de integridade. |
+| `Ocorrencias` em array dentro do `Type` (VBA) | Um `Collection` dentro de um tipo do usuário não funciona no LibreOffice, usado nos testes automatizados. O array funciona nos dois. |
+| Arquivos `.bas` em Windows-1252 + CRLF | É o formato que o Editor do VBA importa. Em UTF-8, os acentos seriam corrompidos. |
+| CLI com códigos de saída 0/1/2 | Permite automações (scripts, agendamentos) sem ler o texto da saída. |
+
+## Fluxo de execução (Python)
+
+1. `cli.main` interpreta os argumentos e recusa saídas perigosas, como sobrescrever a entrada.
+2. `workbook.ler_rateio` abre o arquivo (`data_only=True`, lendo resultados de fórmulas) e localiza a aba.
+   Também lê o cabeçalho, as linhas A:C e a célula do total. Se uma célula de valor estiver vazia, confere se
+   ela é uma fórmula sem resultado calculado.
+3. `validator.validar` aplica as regras e devolve o `ResultadoValidacao`.
+4. `reports.gerar_relatorio_xlsx` grava o relatório, e `texto_resumo` mostra o resumo na tela.
+
+## Fluxo de execução (VBA)
+
+1. `ValidarRateio` (macro) → `ValidarPastaDeTrabalho` localiza a aba.
+2. `ValidarAba` confere o cabeçalho, encontra a última linha preenchida (A:C) e lê tudo **de uma vez** para um array.
+3. `ValidarDados` aplica as regras sobre o array.
+4. `GerarRelatorio` cria a nova pasta de trabalho e grava as inconsistências em bloco (array → `Range`), o que é rápido mesmo com milhares de linhas.
+
+## Testes
+
+| Camada | Ferramenta | Arquivo |
+|---|---|---|
+| Regras (Python) | pytest | `tests/test_validator.py` |
+| Leitura de arquivos | pytest + openpyxl | `tests/test_workbook.py` |
+| Linha de comando | pytest | `tests/test_cli.py` |
+| Paridade e formato dos `.bas` | pytest (análise estática) | `tests/test_paridade_vba.py` |
+| Regras e planilha (VBA) | macro | `src/vba/modCondoExcelTestes.bas` |
+| VBA sem Excel | LibreOffice (indicativo) | `scripts/testar_vba_libreoffice.py` |
+| Relatório Python × VBA | comparação célula a célula | `scripts/comparar_relatorios.py` |
+| Roteiro manual no Excel | — | `tests/TEST_PLAN.md` |

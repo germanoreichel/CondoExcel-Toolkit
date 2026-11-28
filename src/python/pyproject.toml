@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "condoexcel"
+version = "0.1.0"
+description = "Ferramentas open source para validar planilhas de rateio condominial em Excel"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "CondoExcel Toolkit contributors" }]
+dependencies = ["openpyxl>=3.1"]
+keywords = ["excel", "condominio", "rateio", "openpyxl", "validacao"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Natural Language :: Portuguese (Brazilian)",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+condoexcel = "condoexcel.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/germanoreichel/CondoExcel-Toolkit"
+Issues = "https://github.com/germanoreichel/CondoExcel-Toolkit/issues"
+
+[tool.setuptools]
+packages = ["condoexcel"]
