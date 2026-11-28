@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Verificação de estilo (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "ruff>=0.6"
+      - run: ruff check .
+
   python:
     name: Python ${{ matrix.python-version }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -25,11 +36,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # requirements-dev.txt inclui requirements.txt, que instala o pacote condoexcel
       - name: Instalar dependências
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
-          python -m pip install -e src/python
 
       - name: Executar testes
         run: python -m pytest -v
@@ -43,3 +54,19 @@ jobs:
           codigo=$?
           set -e
           test "$codigo" -eq 1 || { echo "Esperado código 1 (REVISAR), obtido $codigo"; exit 1; }
+
+      - name: Atalho Validar_Rateio.bat (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        env:
+          CONDOEXCEL_SEM_PAUSA: "1"
+        run: |
+          copy examples\Exemplo_Rateio_Valido.xlsx "%RUNNER_TEMP%\valido.xlsx"
+          copy examples\Exemplo_Rateio.xlsx "%RUNNER_TEMP%\erros.xlsx"
+          call Validar_Rateio.bat "%RUNNER_TEMP%\valido.xlsx"
+          if errorlevel 1 exit /b 1
+          if not exist "%RUNNER_TEMP%\valido_relatorio_validacao.xlsx" exit /b 1
+          call Validar_Rateio.bat "%RUNNER_TEMP%\valido.xlsx" "%RUNNER_TEMP%\erros.xlsx"
+          if not errorlevel 1 exit /b 1
+          if not exist "%RUNNER_TEMP%\valido_relatorio_validacao (2).xlsx" exit /b 1
+          echo Atalho OK

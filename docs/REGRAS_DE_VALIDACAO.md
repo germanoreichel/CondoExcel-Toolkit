@@ -38,6 +38,10 @@ Colunas além da C (observações, por exemplo) são ignoradas.
 **Célula vazia:** célula sem conteúdo ou contendo apenas espaços, tabulações,
 quebras de linha ou espaço não separável (NBSP).
 
+**Linhas ocultas ou filtradas:** são sempre analisadas, como qualquer outra
+linha. Um filtro ativo na planilha não pode esconder um erro. O filtro do
+usuário não é alterado.
+
 **Linha totalmente vazia:** unidade, descrição e valor vazios. É **ignorada**:
 não é contada nem gera ocorrência.
 

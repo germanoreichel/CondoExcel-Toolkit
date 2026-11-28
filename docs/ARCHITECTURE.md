@@ -63,7 +63,8 @@ resulta em `0,30000000000000004`. Por isso:
   `float`) são convertidos com **15 dígitos significativos**, a mesma precisão
   que o Excel exibe.
 - **VBA** usa o subtipo `Decimal` (`CDec`), cuja conversão a partir de `Double`
-  também usa 15 dígitos significativos.
+  também usa 15 dígitos significativos (comportamento descrito em
+  [Microsoft Q&A: VBA CDec Function Conversion](https://learn.microsoft.com/en-us/answers/a/10754484)).
 
 Assim, os dois lados chegam ao mesmo número, e as somas são exatas.
 
@@ -97,6 +98,7 @@ dela). Para que o resultado seja igual em qualquer computador:
 | `450.00` (ponto decimal) é inválido | É ambíguo no padrão brasileiro, onde o ponto separa milhares. Rejeitar é mais seguro que adivinhar. |
 | Valores negativos ficam fora da soma | São erros. Somá-los mascararia a divergência do total. |
 | Aba/cabeçalho inválidos interrompem a validação | Sem colunas confiáveis, qualquer outra verificação seria enganosa. |
+| Última linha via `UsedRange`/AutoFiltro, não `End(xlUp)` | `End(xlUp)` e `Find` ignoram linhas escondidas por filtro. Com eles, lançamentos filtrados no fim da planilha deixariam de ser validados, e o resultado poderia sair APROVADO indevidamente. Há um teste VBA que reproduz o cenário. |
 | Relatório VBA em nova pasta de trabalho | Preserva o arquivo original, conforme as regras de integridade. |
 | `Ocorrencias` em array dentro do `Type` (VBA) | Um `Collection` dentro de um tipo do usuário não funciona no LibreOffice, usado nos testes automatizados. O array funciona nos dois. |
 | Arquivos `.bas` em Windows-1252 + CRLF | É o formato que o Editor do VBA importa. Em UTF-8, os acentos seriam corrompidos. |
@@ -114,7 +116,7 @@ dela). Para que o resultado seja igual em qualquer computador:
 ## Fluxo de execução (VBA)
 
 1. `ValidarRateio` (macro) → `ValidarPastaDeTrabalho` localiza a aba.
-2. `ValidarAba` confere o cabeçalho, encontra a última linha preenchida (A:C) e lê tudo **de uma vez** para um array.
+2. `ValidarAba` confere o cabeçalho e calcula a última linha usada (`UsedRange` e AutoFiltro, incluindo linhas ocultas). Depois lê A:C **de uma vez** para um array.
 3. `ValidarDados` aplica as regras sobre o array.
 4. `GerarRelatorio` cria a nova pasta de trabalho e grava as inconsistências em bloco (array → `Range`), o que é rápido mesmo com milhares de linhas.
 

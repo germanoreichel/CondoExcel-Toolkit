@@ -18,8 +18,15 @@ Primeira versão pública (MVP): **CondoExcel Allocation Validator**.
   português, documentadas em `docs/REGRAS_DE_VALIDACAO.md`.
 - Relatório `.xlsx` com abas RESUMO e INCONSISTENCIAS, com o mesmo layout no Python e no VBA.
 - Planilhas de demonstração com dados fictícios (com erros e válida) e os relatórios gerados.
-- 119 testes automatizados em Python, 28 casos de paridade compartilhados com o
+- 120 testes automatizados em Python, 28 casos de paridade compartilhados com o
   VBA e plano de testes manual para o Excel.
+- Linhas ocultas ou escondidas por filtro são sempre validadas (o VBA não usa
+  `End(xlUp)`, que as ignoraria). O filtro do usuário é preservado.
+- `python -m pip install -r requirements.txt` instala também o pacote `condoexcel`.
+- Atalho `Validar_Rateio.bat` para Windows (arrastar e soltar planilhas).
+- Sem `--output`, o relatório nunca sobrescreve um arquivo existente: é criado
+  `<nome> (2).xlsx`, `(3)`...
+- Verificação de estilo com ruff e teste do atalho Windows no GitHub Actions.
 - Ferramentas de desenvolvimento: testes VBA no LibreOffice, comparação de
   relatórios Python × VBA e geração das imagens da documentação.
 - Documentação bilíngue (pt-BR/en), templates de issues e PR e workflow do GitHub Actions.

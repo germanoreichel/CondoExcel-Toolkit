@@ -343,6 +343,28 @@ Private Sub TestarComPlanilhaReal()
     Next i
     Verificar "Planilha: dados originais não foram alterados", iguais
 
+    ' Linhas escondidas por filtro (as últimas!) também precisam ser validadas.
+    ' End(xlUp) e Find ignorariam as linhas 4 a 6 neste cenário.
+    Const ESPERADO_COMPLETO As String = _
+        "4:UNIDADE_DUPLICADA;4:VALOR_NEGATIVO;6:DESCRICAO_VAZIA;6:VALOR_INVALIDO;0:DIVERGENCIA_TOTAL"
+    ws.Range("A1:C6").AutoFilter Field:=2, Criteria1:="Taxa condominial"
+    Debug.Print "        (linha 6 oculta pelo filtro: " & ws.Rows(6).Hidden & ")"
+    ValidarPastaDeTrabalho wb, "RATEIO", "E2", ToleranciaPadrao(), resultado
+    Verificar "Planilha: linhas escondidas por filtro são validadas", _
+        ResumoOcorrencias(resultado) = ESPERADO_COMPLETO, ResumoOcorrencias(resultado)
+    If EmMicrosoftExcel() Then
+        Verificar "Planilha: filtro do usuário é preservado", ws.FilterMode
+    Else
+        Ignorar "Planilha: filtro do usuário é preservado", "FilterMode não existe no LibreOffice"
+    End If
+    ws.AutoFilterMode = False
+
+    ws.Rows("4:6").Hidden = True
+    ValidarPastaDeTrabalho wb, "RATEIO", "E2", ToleranciaPadrao(), resultado
+    Verificar "Planilha: linhas ocultas manualmente são validadas", _
+        ResumoOcorrencias(resultado) = ESPERADO_COMPLETO, ResumoOcorrencias(resultado)
+    ws.Rows("4:6").Hidden = False
+
     ValidarPastaDeTrabalho wb, "ABRIL", "E2", ToleranciaPadrao(), resultado
     Verificar "Planilha: aba inexistente", ResumoOcorrencias(resultado) = "0:ABA_NAO_ENCONTRADA"
 

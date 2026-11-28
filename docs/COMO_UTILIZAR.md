@@ -19,6 +19,7 @@ O validador espera este layout, que é o mesmo das planilhas de demonstração:
 - Os lançamentos ficam a partir da **linha 2**, **uma linha por unidade**.
 - O **total esperado** fica na célula **E2**. É o valor que você espera que o rateio some, por exemplo o total da despesa a ser distribuída.
 - Colunas depois da C (como a de observações) são ignoradas e podem ser usadas livremente.
+- Linhas ocultas ou escondidas por filtro **também são validadas**, e o filtro não é alterado.
 
 A validação **não altera nada** na planilha: ela apenas lê os dados.
 
@@ -43,7 +44,13 @@ Public Const CELULA_TOTAL_ESPERADO As String = "E2"
 Public Const TOLERANCIA_CENTAVOS As Long = 1      ' 1 = R$ 0,01; 5 = R$ 0,05
 ```
 
-## 3. Validar pela linha de comando (Python)
+## 3. Validar no Windows arrastando o arquivo
+
+Com o Python instalado (veja [INSTALACAO.md](INSTALACAO.md)), arraste uma ou
+mais planilhas sobre **`Validar_Rateio.bat`**, na pasta do projeto. Uma janela
+mostra o resumo de cada planilha, e o relatório é salvo **ao lado da planilha**.
+
+## 4. Validar pela linha de comando (Python)
 
 ```bash
 python -m condoexcel arquivo_rateio.xlsx --output relatorio.xlsx
@@ -58,6 +65,7 @@ relatório e informa onde ele foi salvo. O resumo também aparece na tela.
 python -m condoexcel ARQUIVO [opções]
 
   -o, --output ARQUIVO     relatório (.xlsx). Padrão: <arquivo>_relatorio_validacao.xlsx
+                           (se já existir: "... (2).xlsx", "... (3).xlsx"...)
   --aba NOME               aba de rateio. Padrão: RATEIO
   --celula-total CÉLULA    célula do total esperado. Padrão: E2
   --total VALOR            total esperado digitado (ex.: 1.234,56); ignora a célula
@@ -79,7 +87,8 @@ python -m condoexcel rateio.xlsx --total "12.345,67"
 Proteções da linha de comando:
 
 - o relatório **nunca** é salvo sobre a planilha original;
-- um relatório existente só é substituído com `--sobrescrever`;
+- sem `--output`, um novo nome é escolhido automaticamente se o relatório já existir;
+- com `--output`, um arquivo existente só é substituído se você usar `--sobrescrever`;
 - se o relatório estiver aberto no Excel, a ferramenta avisa em vez de falhar silenciosamente.
 
 ### Códigos de saída (para automações)
@@ -107,7 +116,7 @@ for o in resultado.ocorrencias:
     print(o.linha, o.codigo, o.severidade, o.descricao)
 ```
 
-## 4. Lendo o relatório
+## 5. Lendo o relatório
 
 **RESUMO:** arquivo e aba analisados, data/hora, tolerância, linhas
 analisadas, quantidade de unidades, erros e avisos, soma dos lançamentos, total
@@ -122,7 +131,7 @@ severidade, código, tipo e descrição detalhada. A tabela tem filtros: filtre 
 
 O significado de cada código está em [REGRAS_DE_VALIDACAO.md](REGRAS_DE_VALIDACAO.md).
 
-## 5. Experimente com a planilha de demonstração
+## 6. Experimente com a planilha de demonstração
 
 ```bash
 python -m condoexcel examples/Exemplo_Rateio.xlsx --output meu_teste.xlsx

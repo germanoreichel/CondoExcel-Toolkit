@@ -4,7 +4,7 @@ Implementação Python do **CondoExcel Toolkit**: validador de rateios condomini
 em planilhas Excel (.xlsx/.xlsm), sem necessidade do Microsoft Excel.
 
 ```bash
-python -m pip install -e src/python      # a partir da raiz do repositório
+python -m pip install -r requirements.txt   # a partir da raiz do repositório
 python -m condoexcel arquivo_rateio.xlsx --output relatorio.xlsx
 ```
 

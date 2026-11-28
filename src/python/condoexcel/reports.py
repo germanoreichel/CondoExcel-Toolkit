@@ -105,7 +105,8 @@ def gerar_relatorio_xlsx(
         if item == "Quantidade de avisos" and resultado.quantidade_avisos:
             b.font = Font(bold=True, color=COR_AVISO_TEXTO)
     ultima = 5 + len(_linhas_resumo(resultado, arquivo_origem, data_hora)) + 1
-    ws.cell(ultima, 1, "ERRO impede a aprovação. AVISO indica um ponto a conferir, mas não reprova a planilha.")
+    ws.cell(ultima, 1, "ERRO impede a aprovação. AVISO indica um ponto a conferir, "
+                       "mas não reprova a planilha.")
     ws.cell(ultima, 1).font = Font(italic=True, color="595959")
     ws.column_dimensions["A"].width = 36
     ws.column_dimensions["B"].width = 48

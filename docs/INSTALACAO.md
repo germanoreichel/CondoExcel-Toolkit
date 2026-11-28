@@ -102,12 +102,14 @@ source .venv/bin/activate       # Linux/Mac
 
 ### 4. Instale as dependências e a ferramenta
 
+Na pasta do projeto:
+
 ```bash
 python -m pip install -r requirements.txt
-python -m pip install -e src/python
 ```
 
-A única dependência é a biblioteca [openpyxl](https://openpyxl.readthedocs.io/).
+O comando instala a biblioteca [openpyxl](https://openpyxl.readthedocs.io/),
+única dependência, e o próprio pacote `condoexcel`.
 
 ### 5. Teste a instalação
 
@@ -117,6 +119,13 @@ python -m condoexcel examples/Exemplo_Rateio_Valido.xlsx --output teste.xlsx
 ```
 
 O resultado esperado é `Resultado final ......: APROVADO`.
+
+### 6. (Opcional) Atalho de arrastar e soltar no Windows
+
+Na pasta do projeto há o arquivo **`Validar_Rateio.bat`**. Arraste uma ou mais
+planilhas sobre ele para validá-las sem digitar comandos. Você também pode criar
+um atalho dele na Área de Trabalho (botão direito › Enviar para › Área de
+trabalho) e arrastar as planilhas sobre o atalho.
 
 ### Para desenvolvedores
 

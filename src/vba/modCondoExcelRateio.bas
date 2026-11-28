@@ -187,8 +187,6 @@ End Sub
 Public Sub ValidarAba(ByVal ws As Worksheet, ByVal celulaTotal As String, _
                       ByVal tolerancia As Variant, ByRef resultado As ResultadoValidacao)
     Dim ultimaLinha As Long
-    Dim coluna As Long
-    Dim linhaColuna As Long
     Dim dados As Variant
     Dim temDados As Boolean
     Dim totalBruto As Variant
@@ -203,13 +201,9 @@ Public Sub ValidarAba(ByVal ws As Worksheet, ByVal celulaTotal As String, _
         Exit Sub
     End If
 
-    ' Última linha preenchida em qualquer uma das três colunas
+    ' Limite inferior da leitura (inclui linhas ocultas e filtradas)
     primeiraLinhaDados = LINHA_CABECALHO + 1
-    ultimaLinha = LINHA_CABECALHO
-    For coluna = COLUNA_UNIDADE To COLUNA_VALOR
-        linhaColuna = ws.Cells(ws.Rows.Count, coluna).End(xlUp).Row
-        If linhaColuna > ultimaLinha Then ultimaLinha = linhaColuna
-    Next coluna
+    ultimaLinha = UltimaLinhaUsada(ws)
 
     ' Leitura única para um array (rápido e sem alterar a planilha)
     temDados = (ultimaLinha >= primeiraLinhaDados)
@@ -222,6 +216,36 @@ Public Sub ValidarAba(ByVal ws As Worksheet, ByVal celulaTotal As String, _
 
     ValidarDados dados, temDados, primeiraLinhaDados, totalBruto, celulaTotal, resultado
 End Sub
+
+'-------------------------------------------------------------------------------
+' Última linha que pode conter dados, INCLUINDO linhas ocultas ou filtradas.
+'
+' Por que não usar End(xlUp) ou Find? Ambos ignoram linhas escondidas por
+' filtro: se o usuário filtrasse a planilha, os lançamentos ocultos no fim
+' não seriam validados e o resultado poderia sair APROVADO indevidamente.
+' UsedRange e o intervalo do AutoFiltro incluem essas linhas. Linhas vazias
+' que entrem na leitura são simplesmente ignoradas por ValidarDados.
+' Nada na planilha é alterado (o filtro do usuário é preservado).
+'-------------------------------------------------------------------------------
+Private Function UltimaLinhaUsada(ByVal ws As Worksheet) As Long
+    Dim ultima As Long
+    Dim ultimaFiltro As Long
+
+    With ws.UsedRange
+        ultima = .Row + .Rows.Count - 1
+    End With
+
+    On Error Resume Next   ' a aba pode não ter AutoFiltro
+    If ws.AutoFilterMode Then
+        With ws.AutoFilter.Range
+            ultimaFiltro = .Row + .Rows.Count - 1
+        End With
+        If ultimaFiltro > ultima Then ultima = ultimaFiltro
+    End If
+    On Error GoTo 0
+
+    UltimaLinhaUsada = ultima
+End Function
 
 '-------------------------------------------------------------------------------
 ' Confere o cabeçalho. Retorna False (e registra o erro) se estiver incorreto.

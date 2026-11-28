@@ -91,7 +91,7 @@ def preparar_codigo(caminho: Path) -> str:
         codigo = bruto.decode("utf-8")  # durante a edição
     except UnicodeDecodeError:
         codigo = bruto.decode("cp1252")  # formato final dos .bas (ANSI)
-    linhas = [l for l in codigo.splitlines() if not l.startswith("Attribute VB_")]
+    linhas = [linha for linha in codigo.splitlines() if not linha.startswith("Attribute VB_")]
     codigo = "\n".join(linhas)
     codigo = re.sub(r"\bDebug\.Print\b", "LogPrint", codigo)
     codigo = re.sub(r"\bMsgBox\b", "LogMsg", codigo)
@@ -125,7 +125,8 @@ def main() -> int:
         resolver = local.ServiceManager.createInstanceWithContext("com.sun.star.bridge.UnoUrlResolver", local)
         for _ in range(60):
             try:
-                ctx = resolver.resolve(f"uno:socket,host=127.0.0.1,port={porta};urp;StarOffice.ComponentContext")
+                ctx = resolver.resolve(
+                    f"uno:socket,host=127.0.0.1,port={porta};urp;StarOffice.ComponentContext")
                 break
             except Exception:  # noqa: BLE001 - aguardando o LibreOffice iniciar
                 time.sleep(1)
@@ -158,8 +159,8 @@ def main() -> int:
         partes = []
         for nome in MODULOS:
             codigo = preparar_codigo(PASTA_VBA / f"{nome}.bas")
-            codigo = "\n".join(l for l in codigo.splitlines()
-                               if l.strip() not in ("Option Explicit", "Option VBASupport 1"))
+            codigo = "\n".join(linha for linha in codigo.splitlines()
+                               if linha.strip() not in ("Option Explicit", "Option VBASupport 1"))
             partes.append(f"' ===== {nome} =====\n{codigo}")
         padrao.insertByName("modCondoExcelUnificado",
                             "Option VBASupport 1\nOption Explicit\n" + "\n".join(partes))
@@ -179,7 +180,8 @@ def main() -> int:
             componentes = doc.CurrentController.Frame.Creator.Components.createEnumeration()
             while componentes.hasMoreElements():
                 componente = componentes.nextElement()
-                if componente.supportsService("com.sun.star.sheet.SpreadsheetDocument") and not componente.URL:
+                eh_planilha = componente.supportsService("com.sun.star.sheet.SpreadsheetDocument")
+                if eh_planilha and not componente.URL:
                     componente.storeToURL(uno.systemPathToFileUrl(str(destino)), (filtro,))
                     with log.open("a", encoding="utf-8") as f:
                         f.write(f"[RELATORIO SALVO] {destino}\n")

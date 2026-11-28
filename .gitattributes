@@ -13,3 +13,7 @@
 *.xls binary
 *.png binary
 *.pdf binary
+
+# Scripts do Windows precisam de CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

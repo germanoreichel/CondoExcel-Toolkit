@@ -6,8 +6,9 @@ import sys
 
 from openpyxl import load_workbook
 
-from conftest import RAIZ, criar_planilha
 from condoexcel.cli import SAIDA_APROVADO, SAIDA_ERRO_EXECUCAO, SAIDA_REVISAR, main
+
+from conftest import RAIZ, criar_planilha
 
 LINHAS = [(101, "Taxa condominial", 450), (102, "Taxa condominial", 450)]
 
@@ -36,10 +37,16 @@ def test_revisar_lista_inconsistencias(tmp_path):
     assert ws["C2"].value == "ERRO"
 
 
-def test_nome_padrao_do_relatorio(tmp_path):
+def test_nome_padrao_do_relatorio_nunca_sobrescreve(tmp_path):
     entrada = criar_planilha(tmp_path / "março.xlsx", LINHAS, 900)
     assert main([str(entrada)]) == SAIDA_APROVADO
-    assert (tmp_path / "março_relatorio_validacao.xlsx").exists()
+    primeiro = tmp_path / "março_relatorio_validacao.xlsx"
+    conteudo = primeiro.read_bytes()
+    assert main([str(entrada)]) == SAIDA_APROVADO
+    assert (tmp_path / "março_relatorio_validacao (2).xlsx").exists()
+    assert main([str(entrada)]) == SAIDA_APROVADO
+    assert (tmp_path / "março_relatorio_validacao (3).xlsx").exists()
+    assert primeiro.read_bytes() == conteudo
 
 
 def test_planilha_inexistente(tmp_path, capsys):

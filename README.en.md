@@ -39,6 +39,7 @@ tracks expenses and allocations in spreadsheets.
 | Group | Checks |
 |---|---|
 | Units | empty, duplicated (case-insensitive, ignoring surrounding spaces), partially filled rows; fully empty rows are ignored |
+| Rows | hidden and filtered-out rows **are still checked**; fully empty rows are ignored |
 | Descriptions | empty or whitespace-only (long descriptions allowed) |
 | Amounts | empty, non-numeric, negative, zero (warning), number stored as text (warning), more than 2 decimal places (warning); Brazilian format `1.234,56`; Decimal arithmetic (no floating-point drift) |
 | Total | sum vs. expected total, difference, configurable tolerance (default R$ 0.01) |
@@ -67,8 +68,7 @@ Step-by-step guide: [docs/en/INSTALLATION.md](docs/en/INSTALLATION.md).
 ```bash
 git clone https://github.com/germanoreichel/CondoExcel-Toolkit.git
 cd CondoExcel-Toolkit
-python -m pip install -r requirements.txt
-python -m pip install -e src/python
+python -m pip install -r requirements.txt   # installs openpyxl and the condoexcel package
 ```
 
 **VBA:** in Excel, press `Alt+F11`, then **File › Import File...**, and import
@@ -91,6 +91,9 @@ Options: `--aba` (sheet name), `--celula-total` (total cell), `--total 1.234,56`
 `--tolerancia 0,05`, `--sobrescrever` (overwrite an existing report, never the
 input). Exit codes: `0` approved, `1` review, `2` could not run.
 
+**Windows drag and drop:** drop one or more workbooks onto **`Validar_Rateio.bat`**.
+The report is saved next to each workbook.
+
 **VBA:** open the workbook, press `Alt+F8`, and run **`ValidarRateio`**. The
 report opens in a **new workbook**.
 
@@ -108,8 +111,8 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-- **Python:** 119 automated tests, run on GitHub Actions on Windows and Linux
-  with Python 3.10–3.13.
+- **Python:** 120 automated tests plus ruff linting, run on GitHub Actions on
+  Windows and Linux with Python 3.10–3.13. On Windows, the `Validar_Rateio.bat` launcher is tested too.
 - **VBA:** `modCondoExcelTestes.bas` runs the same 28 parity cases as Python,
   plus helper-function and worksheet tests. The manual Excel test script is in
   [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
@@ -117,7 +120,7 @@ python -m pytest
 ## Known limitations
 
 - **The VBA code has not yet been run in Microsoft Excel.** It was run in
-  LibreOffice's VBA compatibility mode: 77 tests passed and 1 was skipped. For
+  LibreOffice's VBA compatibility mode: 79 tests passed and 2 were skipped (features LibreOffice lacks). For
   both demo spreadsheets, the VBA and Python reports were identical. However,
   LibreOffice on Linux has no `Decimal` (`CDec`) support, so those runs used
   `Currency` instead. Final validation in Excel for Windows follows

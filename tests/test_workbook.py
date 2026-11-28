@@ -6,11 +6,17 @@ from decimal import Decimal
 import pytest
 from openpyxl import Workbook, load_workbook
 
+from condoexcel.config import Configuracao
+from condoexcel.workbook import (
+    ArquivoInvalido,
+    ArquivoNaoEncontrado,
+    FormatoNaoSuportado,
+    ler_rateio,
+    validar_arquivo,
+)
+
 from casos_paridade import CABECALHO_PADRAO, CASOS
 from conftest import criar_planilha
-from condoexcel.config import Configuracao
-from condoexcel.workbook import (ArquivoInvalido, ArquivoNaoEncontrado, FormatoNaoSuportado,
-                                 ler_rateio, validar_arquivo)
 
 
 @pytest.mark.parametrize("caso", CASOS, ids=[c["nome"] for c in CASOS])
@@ -101,3 +107,18 @@ def test_ler_rateio_retorna_valores_brutos(tmp_path):
     dados = ler_rateio(arquivo)
     assert dados.linhas[0] == (2, "  101 ", " Taxa ", "450,00")
     assert dados.total_bruto == 450
+
+
+def test_linhas_ocultas_e_filtradas_sao_validadas(tmp_path):
+    """Paridade com o VBA: linhas escondidas (filtro ou manualmente) não podem ser puladas."""
+    arquivo = criar_planilha(tmp_path / "r.xlsx",
+                             [(101, "Taxa", 450), (102, "Taxa", 450), (101, "Fundo", -5)], 900)
+    wb = load_workbook(arquivo)
+    ws = wb["RATEIO"]
+    ws.auto_filter.ref = "A1:C4"
+    ws.row_dimensions[3].hidden = True
+    ws.row_dimensions[4].hidden = True
+    wb.save(arquivo)
+    r = validar_arquivo(arquivo)
+    assert r.linhas_analisadas == 3
+    assert r.codigos() == ["UNIDADE_DUPLICADA", "VALOR_NEGATIVO"]

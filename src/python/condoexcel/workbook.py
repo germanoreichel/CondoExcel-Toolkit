@@ -9,12 +9,18 @@ import zipfile
 from pathlib import Path
 
 from openpyxl import load_workbook
-from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
+from openpyxl.utils.cell import column_index_from_string, coordinate_from_string
 from openpyxl.utils.exceptions import InvalidFileException
 
 from . import config as cfg
-from .validator import (FORMULA_SEM_VALOR, DadosRateio, ResultadoValidacao,
-                        aparar, resultado_aba_nao_encontrada, validar)
+from .validator import (
+    FORMULA_SEM_VALOR,
+    DadosRateio,
+    ResultadoValidacao,
+    aparar,
+    resultado_aba_nao_encontrada,
+    validar,
+)
 
 EXTENSOES_SUPORTADAS = {".xlsx", ".xlsm"}
 

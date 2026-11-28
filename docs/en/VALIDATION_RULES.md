@@ -25,6 +25,7 @@ Headers are compared ignoring accents, surrounding spaces, and case.
 ## 2. Concepts
 
 - **Empty cell:** no content, or only spaces, tabs, line breaks, or NBSP.
+- **Hidden or filtered-out rows** are always analyzed. An active filter can never hide an error, and the filter is left untouched.
 - **Fully empty row:** unit, description, and amount are all empty. The row is **ignored**.
 - **Analyzed row:** any row with at least one of the three cells filled. A
   partially filled row gets one finding per missing field.

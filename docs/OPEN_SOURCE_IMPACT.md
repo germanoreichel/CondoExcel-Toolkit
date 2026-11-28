@@ -52,7 +52,7 @@ existe para demonstrar trabalho legítimo e colaboração real.
 
 | Data | Versão do Excel / SO | Resultado de `ExecutarTestesCondoExcel` | Quem testou | Link |
 |---|---|---|---|---|
-| 2026-11-28 | LibreOffice 24.2 (modo de compatibilidade VBA), Linux | 77 aprovados, 0 falhas, 1 ignorado (CDec substituído por CCur) | Desenvolvimento inicial | — |
+| 2026-11-28 | LibreOffice 24.2 (modo de compatibilidade VBA), Linux | 79 aprovados, 0 falhas, 2 ignorados (CDec substituído por CCur) | Desenvolvimento inicial | — |
 
 ## Usuários reais (com autorização)
 

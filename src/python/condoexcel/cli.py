@@ -34,6 +34,18 @@ def _valor_br(texto: str) -> Decimal:
     return numero
 
 
+def nome_livre(caminho: Path) -> Path:
+    """Devolve o caminho, ou 'nome (2).xlsx', 'nome (3).xlsx'... se já existir."""
+    if not caminho.exists():
+        return caminho
+    numero = 2
+    while True:
+        candidato = caminho.with_name(f"{caminho.stem} ({numero}){caminho.suffix}")
+        if not candidato.exists():
+            return candidato
+        numero += 1
+
+
 def criar_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="condoexcel",
@@ -41,8 +53,11 @@ def criar_parser() -> argparse.ArgumentParser:
                     "e gera um relatório de inconsistências. A planilha original nunca é alterada.",
     )
     p.add_argument("arquivo", help="planilha de rateio (.xlsx ou .xlsm)")
-    p.add_argument("-o", "--output", help="arquivo do relatório (padrão: <arquivo>_relatorio_validacao.xlsx)")
-    p.add_argument("--aba", default=cfg.NOME_ABA_PADRAO, help=f"nome da aba de rateio (padrão: {cfg.NOME_ABA_PADRAO})")
+    p.add_argument("-o", "--output",
+                   help="arquivo do relatório (padrão: <arquivo>_relatorio_validacao.xlsx ao lado da "
+                        "planilha; se já existir, é criado '... (2).xlsx')")
+    p.add_argument("--aba", default=cfg.NOME_ABA_PADRAO,
+                   help=f"nome da aba de rateio (padrão: {cfg.NOME_ABA_PADRAO})")
     p.add_argument("--celula-total", default=cfg.CELULA_TOTAL_ESPERADO_PADRAO,
                    help=f"célula do total esperado (padrão: {cfg.CELULA_TOTAL_ESPERADO_PADRAO})")
     p.add_argument("--total", type=_valor_br,
@@ -72,7 +87,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERRO: {exc}", file=sys.stderr)
         return SAIDA_ERRO_EXECUCAO
 
-    saida = Path(args.output) if args.output else entrada.with_name(f"{entrada.stem}_relatorio_validacao.xlsx")
+    if args.output:
+        saida = Path(args.output)
+    else:
+        # Sem --output, nunca sobrescreve: escolhe o próximo nome livre.
+        padrao = entrada.with_name(f"{entrada.stem}_relatorio_validacao.xlsx")
+        saida = padrao if args.sobrescrever else nome_livre(padrao)
     if saida.suffix.lower() != ".xlsx":
         print("ERRO: o relatório deve ter extensão .xlsx.", file=sys.stderr)
         return SAIDA_ERRO_EXECUCAO

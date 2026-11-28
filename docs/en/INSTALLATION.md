@@ -42,8 +42,7 @@ git clone https://github.com/germanoreichel/CondoExcel-Toolkit.git
 cd CondoExcel-Toolkit
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Linux/Mac: source .venv/bin/activate)
-python -m pip install -r requirements.txt
-python -m pip install -e src/python
+python -m pip install -r requirements.txt   # openpyxl + the condoexcel package
 ```
 
 3. Smoke test:
@@ -54,5 +53,7 @@ python -m condoexcel examples/Exemplo_Rateio_Valido.xlsx --output test.xlsx
 ```
 
 The expected result is `Resultado final ......: APROVADO`.
+
+4. Optional, Windows: drag workbooks onto **`Validar_Rateio.bat`** (or a desktop shortcut to it) to validate them without typing commands.
 
 For development: `python -m pip install -r requirements-dev.txt && python -m pytest`.

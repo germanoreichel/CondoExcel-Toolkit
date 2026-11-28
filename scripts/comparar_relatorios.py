@@ -38,7 +38,8 @@ def resumo(wb):
 
 def inconsistencias(wb):
     ws = wb["INCONSISTENCIAS"]
-    return [tuple(normalizar(ws.cell(l, c).value) for c in range(1, 7)) for l in range(1, ws.max_row + 1)]
+    return [tuple(normalizar(ws.cell(linha, c).value) for c in range(1, 7))
+            for linha in range(1, ws.max_row + 1)]
 
 
 def main(argv: list[str]) -> int:
@@ -54,7 +55,7 @@ def main(argv: list[str]) -> int:
     ia, ib = inconsistencias(a), inconsistencias(b)
     if len(ia) != len(ib):
         diferencas.append(f"INCONSISTENCIAS: {len(ia)} linhas != {len(ib)} linhas")
-    for n, (la, lb) in enumerate(zip(ia, ib), start=1):
+    for n, (la, lb) in enumerate(zip(ia, ib, strict=False), start=1):
         if la != lb:
             diferencas.append(f"INCONSISTENCIAS linha {n}:\n  {la}\n  {lb}")
     if diferencas:

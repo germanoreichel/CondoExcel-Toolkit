@@ -59,6 +59,7 @@ Versão **0.1.0 (MVP)**. A ferramenta verifica:
 |---|---|
 | Unidades | vazias, duplicadas (sem diferenciar maiúsculas e ignorando espaços), linhas parcialmente preenchidas; linhas totalmente vazias são ignoradas |
 | Descrições | vazias ou só com espaços (descrições longas são permitidas) |
+| Linhas | linhas ocultas ou escondidas por filtro **também são conferidas**; linhas totalmente vazias são ignoradas |
 | Valores | vazios, não numéricos, negativos, zero (aviso), número salvo como texto (aviso), mais de 2 casas decimais (aviso); formato brasileiro `1.234,56`; cálculo em Decimal, sem erro de arredondamento |
 | Total | soma × total esperado, diferença e tolerância configurável (padrão R$ 0,01) |
 | Estrutura | aba inexistente, cabeçalho incorreto, planilha sem lançamentos |
@@ -93,8 +94,10 @@ Requer **Python 3.10 ou superior**.
 git clone https://github.com/germanoreichel/CondoExcel-Toolkit.git
 cd CondoExcel-Toolkit
 python -m pip install -r requirements.txt
-python -m pip install -e src/python
 ```
+
+O `requirements.txt` instala a biblioteca openpyxl e o próprio pacote
+`condoexcel`. Depois disso, `python -m condoexcel` funciona a partir de qualquer pasta.
 
 > No Windows, se o comando `python` não for reconhecido, use `py`.
 
@@ -114,6 +117,12 @@ Guia completo: [docs/COMO_UTILIZAR.md](docs/COMO_UTILIZAR.md).
 
 A planilha deve ter uma aba **RATEIO** com `Unidade`, `Descrição` e `Valor` em
 A1:C1, os lançamentos a partir da linha 2 e o **total esperado na célula E2**.
+
+### Windows sem linha de comando: arraste e solte
+
+Arraste uma ou mais planilhas sobre o arquivo **`Validar_Rateio.bat`**, na pasta
+do projeto. O resumo aparece numa janela, e o relatório é salvo ao lado de cada
+planilha. É preciso ter feito a instalação do Python acima.
 
 ### Python
 
@@ -148,7 +157,7 @@ Opções úteis:
 
 | Opção | Para que serve |
 |---|---|
-| `--output`, `-o` | nome do relatório (padrão: `<arquivo>_relatorio_validacao.xlsx`) |
+| `--output`, `-o` | nome do relatório (padrão: `<arquivo>_relatorio_validacao.xlsx`; se já existir, `... (2).xlsx`) |
 | `--aba` | nome da aba de rateio (padrão: `RATEIO`) |
 | `--celula-total` | célula do total esperado (padrão: `E2`) |
 | `--total 1.234,56` | informa o total esperado pela linha de comando |
@@ -205,8 +214,9 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-- **Python:** 119 testes automatizados (pytest), executados no GitHub Actions
-  em Windows e Linux com Python 3.10 a 3.13.
+- **Python:** 120 testes automatizados (pytest) e verificação de estilo
+  (ruff), executados no GitHub Actions em Windows e Linux com Python 3.10 a
+  3.13. No Windows, o atalho `Validar_Rateio.bat` também é testado.
 - **VBA:** o módulo `modCondoExcelTestes.bas` executa os mesmos 28 casos de
   paridade do Python, além de testes de funções auxiliares e de planilha. O
   roteiro manual de validação no Excel está em [tests/TEST_PLAN.md](tests/TEST_PLAN.md).
@@ -216,8 +226,8 @@ Veja a situação dos testes VBA na seção de limitações abaixo.
 ## Limitações conhecidas
 
 - **VBA ainda não foi executado no Microsoft Excel.** Os testes VBA foram
-  executados no LibreOffice, em modo de compatibilidade VBA: 77 aprovados e 1
-  ignorado. Os relatórios gerados pelo VBA e pelo Python para as planilhas de
+  executados no LibreOffice, em modo de compatibilidade VBA: 79 aprovados e 2
+  ignorados (recursos que o LibreOffice não tem). Os relatórios gerados pelo VBA e pelo Python para as planilhas de
   exemplo foram idênticos. Porém o LibreOffice não implementa o tipo `Decimal`
   (`CDec`) no Linux, e nesses testes ele foi substituído por `Currency`. A
   validação final no Excel para Windows segue o roteiro de

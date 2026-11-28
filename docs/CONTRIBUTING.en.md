@@ -27,8 +27,8 @@ cd CondoExcel-Toolkit
 python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/Mac: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pip install -e src/python
 python -m pytest
+ruff check .
 ```
 
 ## Most important rule: Python and VBA parity

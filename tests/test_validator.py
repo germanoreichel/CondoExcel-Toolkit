@@ -4,11 +4,21 @@ from decimal import Decimal
 
 import pytest
 
-from casos_paridade import CABECALHO_PADRAO, CASOS
 from condoexcel.config import Configuracao
-from condoexcel.validator import (AVISO, ERRO, REGRAS, DadosRateio, converter_texto_br,
-                                  converter_valor, formatar_moeda, formatar_numero_br,
-                                  normalizar_unidade, validar)
+from condoexcel.validator import (
+    AVISO,
+    ERRO,
+    REGRAS,
+    DadosRateio,
+    converter_texto_br,
+    converter_valor,
+    formatar_moeda,
+    formatar_numero_br,
+    normalizar_unidade,
+    validar,
+)
+
+from casos_paridade import CABECALHO_PADRAO, CASOS
 
 
 def montar(linhas, total, cabecalho=CABECALHO_PADRAO):
@@ -44,9 +54,9 @@ def test_resumo_contagens():
 def test_nao_altera_dados_de_entrada():
     linhas = [(" 101 ", "  Taxa  ", "450,00")]
     dados = montar(linhas, 450)
-    copia = [tuple(l) for l in dados.linhas]
+    copia = [tuple(linha) for linha in dados.linhas]
     validar(dados)
-    assert [tuple(l) for l in dados.linhas] == copia
+    assert [tuple(linha) for linha in dados.linhas] == copia
 
 
 def test_tolerancia_configuravel():

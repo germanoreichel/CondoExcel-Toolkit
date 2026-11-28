@@ -38,8 +38,8 @@ cd CondoExcel-Toolkit
 python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/Mac: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pip install -e src/python
 python -m pytest
+ruff check .
 ```
 
 ## A regra mais importante: paridade Python × VBA
@@ -86,7 +86,7 @@ paridade que existam só de um lado.
 
 1. Crie um *fork* e uma *branch* com nome descritivo (`corrige-valor-texto`, `regra-cpf`).
 2. Faça commits pequenos, com mensagens claras.
-3. Rode `python -m pytest` e, se mexer no VBA, os testes VBA.
+3. Rode `python -m pytest` e `ruff check .` e, se mexer no VBA, os testes VBA.
 4. Abra o PR preenchendo o modelo e descrevendo **como você testou**.
 5. Não declare como testado algo que você não executou.
 

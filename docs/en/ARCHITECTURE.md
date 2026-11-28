@@ -51,6 +51,7 @@ tests/casos_paridade.py ⇄ modCondoExcelTestes.bas  (kept in sync by tests/test
 - Dot-decimal text is rejected as ambiguous.
 - Negative amounts are excluded from the sum.
 - A missing sheet or invalid header stops the validation.
+- VBA finds the last row with `UsedRange` and the AutoFilter range, not `End(xlUp)`/`Find`. Those skip filtered-out rows, so filtered entries at the bottom would go unchecked. A VBA test reproduces this case.
 - The VBA `Type` stores findings in a Variant array, not a `Collection`, so the code also runs under LibreOffice for automated tests.
 - `.bas` files are Windows-1252 with CRLF line endings, the format the VBA editor imports.
 

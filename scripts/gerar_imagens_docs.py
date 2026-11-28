@@ -22,9 +22,15 @@ DESTINO = RAIZ / "docs" / "img"
 # Perfil do LibreOffice configurado para português do Brasil, para que os
 # valores apareçam como no Excel brasileiro (R$ 1.234,56).
 REGISTRO_PT_BR = """<?xml version="1.0" encoding="UTF-8"?>
-<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-<item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooSetupSystemLocale" oor:op="fuse"><value>pt-BR</value></prop></item>
-<item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooLocale" oor:op="fuse"><value>pt-BR</value></prop></item>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry"
+           xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<item oor:path="/org.openoffice.Setup/L10N">
+  <prop oor:name="ooSetupSystemLocale" oor:op="fuse"><value>pt-BR</value></prop>
+</item>
+<item oor:path="/org.openoffice.Setup/L10N">
+  <prop oor:name="ooLocale" oor:op="fuse"><value>pt-BR</value></prop>
+</item>
 </oor:items>
 """
 
@@ -56,7 +62,7 @@ def main() -> None:
     paginas = sorted(tmp.glob("pagina-*.png"))
     DESTINO.mkdir(parents=True, exist_ok=True)
     nomes = ["relatorio_resumo.png", "relatorio_inconsistencias.png"]
-    for pagina, nome in zip(paginas, nomes):
+    for pagina, nome in zip(paginas, nomes, strict=False):
         aparar_bordas(Image.open(pagina).convert("RGB")).save(DESTINO / nome, optimize=True)
         print(f"Gerado: docs/img/{nome}")
 

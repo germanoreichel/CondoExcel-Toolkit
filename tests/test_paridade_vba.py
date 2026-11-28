@@ -14,9 +14,10 @@ from pathlib import Path
 
 import pytest
 
+from condoexcel.validator import REGRAS
+
 from casos_paridade import CASOS
 from conftest import RAIZ
-from condoexcel.validator import REGRAS
 
 PASTA_VBA = RAIZ / "src" / "vba"
 MODULOS = sorted(PASTA_VBA.glob("*.bas"))
@@ -48,7 +49,7 @@ def test_formato_do_arquivo_bas(modulo):
 def test_regras_python_existem_no_vba_e_na_documentacao():
     config = ler(PASTA_VBA / "modCondoExcelConfig.bas")
     doc = (RAIZ / "docs" / "REGRAS_DE_VALIDACAO.md").read_text(encoding="utf-8")
-    for codigo, (nome, severidade) in REGRAS.items():
+    for codigo, (nome, _severidade) in REGRAS.items():
         assert f'Case "{codigo}": NomeDaRegra = "{nome}"' in config, codigo
         assert f"`{codigo}`" in doc, codigo
     avisos_python = {c for c, (_, s) in REGRAS.items() if s == "AVISO"}
@@ -80,4 +81,4 @@ def test_configuracoes_iguais():
     assert f"MAX_DIGITOS_DECIMAIS As Long = {config.MAX_DIGITOS_DECIMAIS}" in vba
     assert f"MAX_CASAS_DECIMAIS As Long = {config.MAX_CASAS_DECIMAIS}" in vba
     assert "TOLERANCIA_CENTAVOS As Long = 1\r\n" in vba
-    assert config.TOLERANCIA_PADRAO == Decimal("0.01")
+    assert Decimal("0.01") == config.TOLERANCIA_PADRAO

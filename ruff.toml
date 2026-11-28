@@ -1,0 +1,15 @@
+# Configuração do verificador de estilo/erros (https://docs.astral.sh/ruff/)
+line-length = 110
+target-version = "py310"
+
+[lint]
+# E/W: estilo PEP 8 · F: erros (variáveis não usadas, imports) · I: ordem dos imports
+# B: armadilhas comuns · UP: sintaxe moderna · SIM: simplificações
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+
+[lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[lint.isort]
+known-first-party = ["condoexcel"]
+known-local-folder = ["casos_paridade", "conftest"]

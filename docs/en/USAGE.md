@@ -15,6 +15,7 @@
 - Use a sheet named **RATEIO**, with headers in row 1 and **one row per unit** from row 2.
 - Put the **expected total** in **E2**.
 - Columns after C are ignored, so you can use them for notes.
+- Hidden and filtered-out rows are **still validated**, and the user's filter is left untouched.
 - Validation **never changes** the workbook.
 
 ## 2. Validate in Excel (VBA)
@@ -27,7 +28,12 @@ settings, edit the constants in `modCondoExcelConfig`:
 - `CELULA_TOTAL_ESPERADO` sets the total cell;
 - `TOLERANCIA_CENTAVOS` sets the tolerance (1 = R$ 0.01).
 
-## 3. Validate from the command line (Python)
+## 3. Windows drag and drop
+
+Drop one or more workbooks onto **`Validar_Rateio.bat`**. A window shows each
+summary, and the report is saved next to each workbook.
+
+## 4. Validate from the command line (Python)
 
 ```bash
 python -m condoexcel allocation.xlsx --output report.xlsx
@@ -35,7 +41,7 @@ python -m condoexcel allocation.xlsx --output report.xlsx
 
 | Option | Description |
 |---|---|
-| `-o`, `--output` | report file (default `<file>_relatorio_validacao.xlsx`) |
+| `-o`, `--output` | report file (default `<file>_relatorio_validacao.xlsx`; if it exists, `... (2).xlsx`) |
 | `--aba` | sheet name (default `RATEIO`) |
 | `--celula-total` | expected-total cell (default `E2`) |
 | `--total` | expected total typed in, e.g. `"12.345,67"` (overrides the cell) |
@@ -57,7 +63,7 @@ r = validar_arquivo("allocation.xlsx")
 print(r.resultado_final, r.soma_lancamentos, [o.codigo for o in r.ocorrencias])
 ```
 
-## 4. Reading the report
+## 5. Reading the report
 
 **RESUMO** shows:
 - the file, sheet, and timestamp;

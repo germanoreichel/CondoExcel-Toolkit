@@ -4,15 +4,16 @@
 
 | Implementação | Como foi testada | Resultado |
 |---|---|---|
-| Python | `python -m pytest` (119 testes), em Linux com Python 3.13 | 119 aprovados |
-| Python (CI) | GitHub Actions: Windows e Ubuntu, Python 3.10–3.13 | executa a cada push/PR |
-| VBA | `ExecutarTestesCondoExcel` no **LibreOffice 24.2** (modo VBA), via `scripts/testar_vba_libreoffice.py` | 77 aprovados, 0 falhas, 1 ignorado* |
+| Python | `python -m pytest` (120 testes) e `ruff check .`, em Linux com Python 3.13 | 120 aprovados; lint sem achados |
+| Python (CI) | GitHub Actions: Windows e Ubuntu, Python 3.10–3.13, mais o atalho `Validar_Rateio.bat` no Windows | executa a cada push/PR (ainda não executado: o repositório não foi publicado) |
+| VBA | `ExecutarTestesCondoExcel` no **LibreOffice 24.2** (modo VBA), via `scripts/testar_vba_libreoffice.py` | 79 aprovados, 0 falhas, 2 ignorados* |
 | VBA × Python | Relatórios das duas planilhas de exemplo comparados célula a célula (`scripts/comparar_relatorios.py`) | idênticos (exceto data/hora) |
 | VBA no **Microsoft Excel** | **ainda não executado** | **pendente: seção 3** |
 
 \* No LibreOffice: (a) `CDec` não existe no Linux e foi trocado por `CCur`
 (4 casas decimais); (b) erros de fórmula são lidos como número, então o teste
-de `#DIV/0!` em planilha é ignorado; (c) os módulos são unidos em um só,
+de `#DIV/0!` em planilha é ignorado; (c) `Worksheet.FilterMode` não existe, então
+a checagem de preservação do filtro é ignorada; (d) os módulos são unidos em um só,
 porque o LibreOffice não reconhece `Public Type` de outro módulo. Por isso o
 teste no Excel continua necessário.
 
@@ -35,6 +36,7 @@ teste no Excel continua necessário.
 | 13 | Cabeçalhos incorretos | C25, C26 | C25, C26 |
 | 14 | Planilha sem lançamentos | C14 | C14, "Planilha: sem lançamentos" |
 | 15 | Linhas totalmente vazias | C15, `test_formatacao_e_linhas_extras_nao_viram_lancamentos` | C15 |
+| + | Linhas ocultas e filtradas | `test_linhas_ocultas_e_filtradas_sao_validadas` | "Planilha: linhas escondidas por filtro / ocultas manualmente" |
 
 Os casos `Cnn` estão em [`casos_paridade.py`](casos_paridade.py) e são executados
 duas vezes no Python: em memória (`test_validator.py`) e a partir de arquivos
@@ -66,7 +68,7 @@ de bug" ou "Resultado de teste do VBA") e em `docs/OPEN_SOURCE_IMPACT.md`.
 1. `Ctrl+G` para abrir a Janela Imediata.
 2. `Alt+F8` › `ExecutarTestesCondoExcel` › Executar.
 
-**Esperado:** mensagem "Todos os 78 testes foram aprovados." e, na Janela
+**Esperado:** mensagem "Todos os 81 testes foram aprovados." e, na Janela
 Imediata, `Falhas: 0 | Ignorados: 0`. Se houver falhas, copie todo o
 conteúdo da Janela Imediata para a issue.
 
@@ -110,7 +112,8 @@ conteúdo da Janela Imediata para a issue.
 ### T7: Situações de estrutura
 1. Renomeie a aba RATEIO para `Plan1` e execute: **esperado** `ABA_NAO_ENCONTRADA` listando `Plan1, INSTRUCOES`.
 2. Volte o nome, troque B1 por `Histórico` e execute: **esperado** somente `CABECALHO_INVALIDO`.
-3. Apague todos os lançamentos (A2:C20) e execute: **esperado** `SEM_LANCAMENTOS`.
+3. Filtre a coluna B por "Taxa condominial" (Dados › Filtro) e execute: **esperado** o mesmo resultado de T3 (8 erros, 3 avisos), com o filtro ainda aplicado depois da validação.
+4. Apague todos os lançamentos (A2:C20) e execute: **esperado** `SEM_LANCAMENTOS`.
 
 ### T8 (opcional): Excel para Mac
 Repita T1–T3 e registre o resultado. O código não usa bibliotecas exclusivas
